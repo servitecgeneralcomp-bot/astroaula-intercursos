@@ -1,4 +1,4 @@
-const CACHE_NAME = 'astroaula-intercursos-v3';
+const CACHE_NAME = 'astroaula-intercursos-v4';
 const ASSETS_TO_CACHE = [
   './',
   './index.html',

@@ -4,8 +4,8 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <meta name="theme-color" content="#1e3a5f" />
-  <meta name="description" content="AstroAula Intercursos v3: competencias escolares, llaves de eliminación directa, fase de grupos/lotes, base de participantes con avatares y modo sin conexión para instituciones públicas en Latinoamérica." />
-  <title>AstroAula Intercursos v3</title>
+  <meta name="description" content="AstroAula Intercursos v4: competencias escolares, llaves multi-ronda, vista agrupada por serie/lote, gestión directa de participantes con avatares y modo sin conexión." />
+  <title>AstroAula Intercursos v4</title>
   <link rel="manifest" href="manifest.json" />
   <link rel="stylesheet" href="css/styles.css" />
   <link rel="stylesheet" href="css/intercursos.css" />
@@ -16,7 +16,7 @@
       <div class="brand-badge" aria-hidden="true">AA</div>
       <div>
         <h1 class="brand-title">AstroAula Intercursos</h1>
-        <p class="brand-subtitle">Competencias escolares · Llaves y posiciones · Avatares · Offline-first</p>
+        <p class="brand-subtitle">Competencias escolares · Llaves multi-ronda · Series/Lotes · Avatares · Offline-first</p>
       </div>
     </div>
 
@@ -63,7 +63,10 @@
           <p class="muted-text">Vista ágil para estudiantes, familias y docentes. Funciona con datos locales incluso sin señal.</p>
         </div>
         <div class="filter-bar no-print">
-          <input id="publicSearchInput" type="search" class="text-input" placeholder="Buscar curso o participante..." aria-label="Buscar curso o participante" />
+          <input id="publicSearchInput" type="search" class="text-input" placeholder="Buscar curso o serie..." aria-label="Buscar curso o serie" />
+          <select id="publicPoolFilter" class="select-input" aria-label="Filtrar por serie o lote">
+            <option value="ALL">Todas las series / lotes</option>
+          </select>
           <select id="publicDisciplineFilter" class="select-input" aria-label="Filtrar por disciplina">
             <option value="ALL">Todas las disciplinas</option>
           </select>
@@ -76,7 +79,9 @@
         <div class="card">
           <div class="card-header">
             <h3>Tabla General por <span class="label-group-plural">Cursos</span></h3>
-            <span class="badge-soft" id="standingsRuleHint">Puntaje acumulado</span>
+            <div class="action-row no-print">
+              <button id="btnTogglePoolGrouping" type="button" class="btn btn-ghost btn-sm" aria-pressed="false">Agrupar por Serie/Lote</button>
+            </div>
           </div>
           <div id="standingsContainer" class="standings-list"></div>
         </div>
@@ -104,7 +109,7 @@
       <div class="view-header">
         <div>
           <h2 id="heading-llaves">Llaves de Eliminación Directa</h2>
-          <p class="muted-text">Genera cruces automáticos por disciplina o ronda y avanza ganadores al tablero general.</p>
+          <p class="muted-text">Genera cruces automáticos, selecciona ganadores y avanza rondas hasta coronar al campeón.</p>
         </div>
         <form id="bracketGeneratorForm" class="filter-bar no-print">
           <input id="bracketDisciplineInput" type="text" class="text-input" placeholder="Ej. Fútbol Sala o Ajedrez" required />
@@ -263,7 +268,7 @@
       <div class="view-header">
         <div>
           <h2 id="heading-participantes">Base de Participantes y Avatares</h2>
-          <p class="muted-text">Registro centralizado por <span class="label-group-singular">curso</span> con avatar predefinido o iniciales, rol y estado.</p>
+          <p class="muted-text">Registro y administración directa por <span class="label-group-singular">curso</span> con avatar predefinido o iniciales, rol y estado.</p>
         </div>
         <div class="filter-bar no-print">
           <select id="participantGroupFilter" class="select-input" aria-label="Filtrar participantes por grupo">
@@ -276,10 +281,11 @@
       <div class="split-grid">
         <div class="card">
           <div class="card-header">
-            <h3>Registrar Participante</h3>
+            <h3 id="participantFormTitle">Registrar Participante</h3>
             <span class="badge-soft">Avatar + Identidad</span>
           </div>
           <form id="participantForm" class="stack-form">
+            <input id="pEditId" type="hidden" value="" />
             <div class="form-row">
               <div class="form-group">
                 <label for="pName">Nombre visible (o Nombre + Inicial)</label>
@@ -321,7 +327,10 @@
               <input id="pAvatarUrl" type="url" class="text-input" placeholder="https://... (si queda vacío usa el preset o iniciales)" />
             </div>
 
-            <button type="submit" class="btn btn-primary">Guardar Participante</button>
+            <div class="action-row">
+              <button id="btnSaveParticipant" type="submit" class="btn btn-primary">Guardar Participante</button>
+              <button id="btnCancelEditParticipant" type="button" class="btn btn-secondary hidden">Cancelar edición</button>
+            </div>
           </form>
         </div>
 
@@ -346,6 +355,7 @@
       <div class="card mt-16">
         <div class="card-header">
           <h3>Directorio de Participantes (<span id="participantsCount">0</span>)</h3>
+          <span class="badge-soft">Edición y control directo</span>
         </div>
         <div id="participantsGrid" class="participants-grid"></div>
       </div>
@@ -419,7 +429,7 @@
   </main>
 
   <footer class="app-footer no-print">
-    <span>AstroAula Intercursos v3 · Arquitectura limpia offline-first para escuelas públicas de Latinoamérica</span>
+    <span>AstroAula Intercursos v4 · Arquitectura limpia offline-first para escuelas públicas de Latinoamérica</span>
     <span id="footerSchoolName"></span>
   </footer>
 

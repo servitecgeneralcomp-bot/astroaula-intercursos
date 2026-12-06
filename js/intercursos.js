@@ -91,6 +91,43 @@
     return participant;
   }
 
+  function updateParticipant(tournament, state, participantId, updates) {
+    const p = (tournament.participants || []).find((item) => item.id === participantId);
+    if (!p) return null;
+    if (typeof updates.displayName === 'string' && updates.displayName.trim()) {
+      p.displayName = updates.displayName.trim();
+    }
+    if (typeof updates.groupId === 'string' && updates.groupId) {
+      p.groupId = updates.groupId;
+    }
+    if (typeof updates.role === 'string' && updates.role) {
+      p.role = updates.role;
+    }
+    if (typeof updates.status === 'string' && updates.status) {
+      p.status = updates.status;
+    }
+    if (typeof updates.avatarPreset === 'string' && updates.avatarPreset) {
+      p.avatarPreset = updates.avatarPreset;
+    }
+    if (typeof updates.avatarUrl === 'string') {
+      p.avatarUrl = updates.avatarUrl.trim();
+    }
+    window.AstroStorage.enqueueSync(state, 'UPDATE_PARTICIPANT', { tournamentId: tournament.id, participantId });
+    window.AstroStorage.saveState(state);
+    return p;
+  }
+
+  function deleteParticipant(tournament, state, participantId) {
+    const before = tournament.participants.length;
+    tournament.participants = tournament.participants.filter((item) => item.id !== participantId);
+    if (tournament.participants.length !== before) {
+      window.AstroStorage.enqueueSync(state, 'DELETE_PARTICIPANT', { tournamentId: tournament.id, participantId });
+      window.AstroStorage.saveState(state);
+      return true;
+    }
+    return false;
+  }
+
   function bulkImportParticipants(tournament, state, rawText) {
     const lines = String(rawText || '')
       .split(/\r?\n/)
@@ -154,25 +191,46 @@
     return match;
   }
 
-  function generateBracket(tournament, state, disciplineName) {
-    const shuffled = [...tournament.groups].sort(() => Math.random() - 0.5);
+  function buildPairsFromGroupIds(groupIds) {
     const pairs = [];
-    for (let i = 0; i < shuffled.length; i += 2) {
-      const a = shuffled[i];
-      const b = shuffled[i + 1] || null;
+    for (let i = 0; i < groupIds.length; i += 2) {
+      const a = groupIds[i] || null;
+      const b = groupIds[i + 1] || null;
       pairs.push({
         id: uid('slot'),
-        groupAId: a ? a.id : null,
-        groupBId: b ? b.id : null,
-        winnerId: a && !b ? a.id : null
+        groupAId: a,
+        groupBId: b,
+        winnerId: a && !b ? a : null
       });
     }
+    return pairs;
+  }
 
+  function getRoundLabel(roundNumber, pairCount) {
+    if (pairCount === 1) return `Ronda ${roundNumber} · Gran Final`;
+    if (pairCount === 2) return `Ronda ${roundNumber} · Semifinales`;
+    if (pairCount === 4) return `Ronda ${roundNumber} · Cuartos de Final`;
+    return `Ronda ${roundNumber}`;
+  }
+
+  function generateBracket(tournament, state, disciplineName) {
+    const shuffledIds = [...tournament.groups]
+      .sort(() => Math.random() - 0.5)
+      .map((g) => g.id);
+
+    const pairs = buildPairsFromGroupIds(shuffledIds);
     const bracket = {
       id: uid('brk'),
       discipline: (disciplineName || 'Competencia General').trim(),
-      pairs
+      rounds: [
+        {
+          roundNumber: 1,
+          label: getRoundLabel(1, pairs.length),
+          pairs
+        }
+      ]
     };
+
     if (!Array.isArray(tournament.brackets)) tournament.brackets = [];
     tournament.brackets.unshift(bracket);
     window.AstroStorage.enqueueSync(state, 'GENERATE_BRACKET', { tournamentId: tournament.id, bracketId: bracket.id });
@@ -180,17 +238,19 @@
     return bracket;
   }
 
-  function setBracketWinner(tournament, state, bracketId, slotId, winnerGroupId) {
+  function setBracketWinner(tournament, state, bracketId, roundNumber, slotId, winnerGroupId) {
     const bracket = (tournament.brackets || []).find((b) => b.id === bracketId);
     if (!bracket) return;
-    const slot = bracket.pairs.find((s) => s.id === slotId);
+    const round = (bracket.rounds || []).find((r) => r.roundNumber === Number(roundNumber));
+    if (!round) return;
+    const slot = round.pairs.find((s) => s.id === slotId);
     if (!slot) return;
 
     slot.winnerId = winnerGroupId;
     const loserGroupId = slot.groupAId === winnerGroupId ? slot.groupBId : slot.groupAId;
 
     recordMatch(tournament, state, {
-      discipline: `${bracket.discipline} (Llave)`,
+      discipline: `${bracket.discipline} (${round.label})`,
       format: loserGroupId ? 'duelo' : 'puntaje_directo',
       groupAId: winnerGroupId,
       groupBId: loserGroupId,
@@ -199,6 +259,36 @@
       fairPlayBonus: 0,
       notes: 'Avance de llave directa'
     });
+  }
+
+  function advanceBracketRound(tournament, state, bracketId) {
+    const bracket = (tournament.brackets || []).find((b) => b.id === bracketId);
+    if (!bracket || !Array.isArray(bracket.rounds) || bracket.rounds.length === 0) return null;
+
+    const currentRound = bracket.rounds[bracket.rounds.length - 1];
+    if (currentRound.pairs.length <= 1) return null;
+
+    const allDecided = currentRound.pairs.every((p) => Boolean(p.winnerId));
+    if (!allDecided) return null;
+
+    const winnerIds = currentRound.pairs.map((p) => p.winnerId);
+    const nextNumber = currentRound.roundNumber + 1;
+    const nextPairs = buildPairsFromGroupIds(winnerIds);
+
+    const nextRound = {
+      roundNumber: nextNumber,
+      label: getRoundLabel(nextNumber, nextPairs.length),
+      pairs: nextPairs
+    };
+
+    bracket.rounds.push(nextRound);
+    window.AstroStorage.enqueueSync(state, 'ADVANCE_BRACKET_ROUND', {
+      tournamentId: tournament.id,
+      bracketId: bracket.id,
+      roundNumber: nextNumber
+    });
+    window.AstroStorage.saveState(state);
+    return nextRound;
   }
 
   function computeStandings(tournament) {
@@ -273,10 +363,13 @@
     createTournament,
     addGroup,
     addParticipant,
+    updateParticipant,
+    deleteParticipant,
     bulkImportParticipants,
     recordMatch,
     generateBracket,
     setBracketWinner,
+    advanceBracketRound,
     computeStandings
   };
 })();

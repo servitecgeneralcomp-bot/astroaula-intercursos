@@ -73,7 +73,7 @@
 
   function exportStateJson(state) {
     const json = JSON.stringify(state, null, 2);
-    downloadFile('astroaula-intercursos-v3-respaldo.json', json, 'application/json;charset=utf-8;');
+    downloadFile('astroaula-intercursos-v4-respaldo.json', json, 'application/json;charset=utf-8;');
   }
 
   window.AstroExport = {

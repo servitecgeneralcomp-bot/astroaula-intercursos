@@ -1,5 +1,5 @@
 (() => {
-  const STORAGE_KEY = 'astroaula_intercursos_state_v3';
+  const STORAGE_KEY = 'astroaula_intercursos_state_v4';
 
   const AVATAR_PRESETS = [
     { id: 'initials', label: 'Iniciales', symbol: 'AB', color: '#1e3a5f' },
@@ -86,15 +86,37 @@
             {
               id: 'brk-demo-1',
               discipline: 'Fútbol Sala',
-              pairs: [
-                { id: 'slot-1', groupAId: 'g-3a', groupBId: 'g-4a', winnerId: 'g-4a' },
-                { id: 'slot-2', groupAId: 'g-3b', groupBId: 'g-4b', winnerId: null }
+              rounds: [
+                {
+                  roundNumber: 1,
+                  label: 'Ronda 1 · Semifinales',
+                  pairs: [
+                    { id: 'slot-1', groupAId: 'g-3a', groupBId: 'g-4a', winnerId: 'g-4a' },
+                    { id: 'slot-2', groupAId: 'g-3b', groupBId: 'g-4b', winnerId: null }
+                  ]
+                }
               ]
             }
           ]
         }
       ]
     };
+  }
+
+  function normalizeBracket(brk) {
+    if (!Array.isArray(brk.rounds) && Array.isArray(brk.pairs)) {
+      brk.rounds = [
+        {
+          roundNumber: 1,
+          label: 'Ronda 1',
+          pairs: brk.pairs
+        }
+      ];
+      delete brk.pairs;
+    }
+    if (!Array.isArray(brk.rounds)) {
+      brk.rounds = [];
+    }
   }
 
   function loadState() {
@@ -111,9 +133,10 @@
       }
       parsed.tournaments.forEach((t) => {
         if (!Array.isArray(t.brackets)) t.brackets = [];
+        t.brackets.forEach(normalizeBracket);
         if (Array.isArray(t.groups)) {
           t.groups.forEach((g) => {
-            if (typeof g.pool !== 'string') g.pool = 'General';
+            if (typeof g.pool !== 'string' || !g.pool.trim()) g.pool = 'General';
           });
         }
       });

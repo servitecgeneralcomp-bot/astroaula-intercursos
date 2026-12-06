@@ -228,6 +228,7 @@ body {
 
 .card-header {
   display: flex;
+  flex-wrap: wrap;
   align-items: center;
   justify-content: space-between;
   gap: 0.5rem;
@@ -363,6 +364,12 @@ body {
   font-size: 0.82rem;
 }
 
+.btn-xs {
+  padding: 0.22rem 0.48rem;
+  font-size: 0.75rem;
+  border-radius: 6px;
+}
+
 .btn-primary {
   background: var(--primary);
   color: #ffffff;
@@ -381,6 +388,11 @@ body {
   background: transparent;
   color: var(--primary);
   border-color: #cbd5e1;
+}
+
+.btn-ghost.active-toggle {
+  background: #eff6ff;
+  border-color: var(--primary);
 }
 
 .btn-danger-outline {

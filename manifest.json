@@ -1,7 +1,7 @@
 {
-  "name": "AstroAula Intercursos v3",
-  "short_name": "AstroAula v3",
-  "description": "Gestión de competencias intercursos, llaves, fase de grupos/lotes, base de participantes con avatares y modo sin conexión para escuelas públicas en Latinoamérica.",
+  "name": "AstroAula Intercursos v4",
+  "short_name": "AstroAula v4",
+  "description": "Gestión de competencias intercursos, llaves multi-ronda, agrupación por series/lotes, gestión directa de participantes con avatares y modo sin conexión.",
   "start_url": "./index.html",
   "display": "standalone",
   "background_color": "#f4f7fb",
