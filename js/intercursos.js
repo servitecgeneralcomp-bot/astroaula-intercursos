@@ -47,7 +47,8 @@
       rules: { win: 3, draw: 1, loss: 1 },
       groups,
       participants: [],
-      matches: []
+      matches: [],
+      brackets: []
     };
 
     state.tournaments.push(tournament);
@@ -151,6 +152,53 @@
     return match;
   }
 
+  function generateBracket(tournament, state, disciplineName) {
+    const shuffled = [...tournament.groups].sort(() => Math.random() - 0.5);
+    const pairs = [];
+    for (let i = 0; i < shuffled.length; i += 2) {
+      const a = shuffled[i];
+      const b = shuffled[i + 1] || null;
+      pairs.push({
+        id: uid('slot'),
+        groupAId: a ? a.id : null,
+        groupBId: b ? b.id : null,
+        winnerId: a && !b ? a.id : null
+      });
+    }
+
+    const bracket = {
+      id: uid('brk'),
+      discipline: (disciplineName || 'Competencia General').trim(),
+      pairs
+    };
+    if (!Array.isArray(tournament.brackets)) tournament.brackets = [];
+    tournament.brackets.unshift(bracket);
+    window.AstroStorage.enqueueSync(state, 'GENERATE_BRACKET', { tournamentId: tournament.id, bracketId: bracket.id });
+    window.AstroStorage.saveState(state);
+    return bracket;
+  }
+
+  function setBracketWinner(tournament, state, bracketId, slotId, winnerGroupId) {
+    const bracket = (tournament.brackets || []).find((b) => b.id === bracketId);
+    if (!bracket) return;
+    const slot = bracket.pairs.find((s) => s.id === slotId);
+    if (!slot) return;
+
+    slot.winnerId = winnerGroupId;
+    const loserGroupId = slot.groupAId === winnerGroupId ? slot.groupBId : slot.groupAId;
+
+    recordMatch(tournament, state, {
+      discipline: `${bracket.discipline} (Llave)`,
+      format: loserGroupId ? 'duelo' : 'puntaje_directo',
+      groupAId: winnerGroupId,
+      groupBId: loserGroupId,
+      scoreA: 1,
+      scoreB: 0,
+      fairPlayBonus: 0,
+      notes: 'Avance de llave directa'
+    });
+  }
+
   function computeStandings(tournament) {
     const { win = 3, draw = 1, loss = 1 } = tournament.rules || {};
     const table = new Map();
@@ -224,6 +272,8 @@
     addParticipant,
     bulkImportParticipants,
     recordMatch,
+    generateBracket,
+    setBracketWinner,
     computeStandings
   };
 })();

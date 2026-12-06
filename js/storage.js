@@ -1,5 +1,5 @@
 (() => {
-  const STORAGE_KEY = 'astroaula_intercursos_state_v1';
+  const STORAGE_KEY = 'astroaula_intercursos_state_v2';
 
   const AVATAR_PRESETS = [
     { id: 'initials', label: 'Iniciales', symbol: 'AB', color: '#1e3a5f' },
@@ -81,6 +81,16 @@
               createdAt: '2026-12-05T09:15:00.000Z',
               synced: true
             }
+          ],
+          brackets: [
+            {
+              id: 'brk-demo-1',
+              discipline: 'Fútbol Sala',
+              pairs: [
+                { id: 'slot-1', groupAId: 'g-3a', groupBId: 'g-4a', winnerId: 'g-4a' },
+                { id: 'slot-2', groupAId: 'g-3b', groupBId: 'g-4b', winnerId: null }
+              ]
+            }
           ]
         }
       ]
@@ -99,6 +109,9 @@
       if (!parsed || !Array.isArray(parsed.tournaments) || parsed.tournaments.length === 0) {
         return createDemoState();
       }
+      parsed.tournaments.forEach((t) => {
+        if (!Array.isArray(t.brackets)) t.brackets = [];
+      });
       return parsed;
     } catch (err) {
       console.error('Error leyendo almacenamiento local:', err);

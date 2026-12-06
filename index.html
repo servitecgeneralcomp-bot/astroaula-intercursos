@@ -4,7 +4,7 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <meta name="theme-color" content="#1e3a5f" />
-  <meta name="description" content="AstroAula Intercursos: plataforma educativa liviana con modo sin conexión, base de participantes con avatares y gestión de competencias intercursos para instituciones públicas de Latinoamérica." />
+  <meta name="description" content="AstroAula Intercursos v2: competencias escolares, llaves de eliminación directa, base de participantes con avatares y modo sin conexión para instituciones públicas en Latinoamérica." />
   <title>AstroAula Intercursos</title>
   <link rel="manifest" href="manifest.json" />
   <link rel="stylesheet" href="css/styles.css" />
@@ -16,7 +16,7 @@
       <div class="brand-badge" aria-hidden="true">AA</div>
       <div>
         <h1 class="brand-title">AstroAula Intercursos</h1>
-        <p class="brand-subtitle">Competencias escolares · Base de participantes y avatares · Offline-first</p>
+        <p class="brand-subtitle">Competencias escolares · Llaves y posiciones · Avatares · Offline-first</p>
       </div>
     </div>
 
@@ -34,9 +34,10 @@
 
   <nav class="main-nav no-print" aria-label="Navegación principal">
     <button type="button" class="nav-tab active" data-view="tablero">Tablero y Posiciones</button>
+    <button type="button" class="nav-tab" data-view="llaves">Llaves y Eliminatoria</button>
     <button type="button" class="nav-tab" data-view="organizador">Organizador y Resultados</button>
     <button type="button" class="nav-tab" data-view="participantes">Participantes y Avatares</button>
-    <button type="button" class="nav-tab" data-view="configuracion">Ajustes y Demo</button>
+    <button type="button" class="nav-tab" data-view="configuracion">Ajustes, QR y Demo</button>
   </nav>
 
   <main class="app-main">
@@ -98,7 +99,23 @@
       </div>
     </section>
 
-    <!-- VISTA 2: ORGANIZADOR Y REGISTRO DE RESULTADOS -->
+    <!-- VISTA 2: LLAVES DE ELIMINACIÓN DIRECTA -->
+    <section id="view-llaves" class="view-section" aria-labelledby="heading-llaves">
+      <div class="view-header">
+        <div>
+          <h2 id="heading-llaves">Llaves de Eliminación Directa</h2>
+          <p class="muted-text">Genera cruces automáticos por disciplina o ronda y avanza ganadores al tablero general.</p>
+        </div>
+        <form id="bracketGeneratorForm" class="filter-bar no-print">
+          <input id="bracketDisciplineInput" type="text" class="text-input" placeholder="Ej. Fútbol Sala o Ajedrez" required />
+          <button type="submit" class="btn btn-primary btn-sm">Generar Llaves</button>
+        </form>
+      </div>
+
+      <div id="bracketContainer" class="bracket-board"></div>
+    </section>
+
+    <!-- VISTA 3: ORGANIZADOR Y REGISTRO DE RESULTADOS -->
     <section id="view-organizador" class="view-section" aria-labelledby="heading-organizador">
       <div class="view-header">
         <div>
@@ -112,7 +129,6 @@
       </div>
 
       <div class="split-grid">
-        <!-- Registrar resultado / puntaje -->
         <div class="card">
           <div class="card-header">
             <h3>Registrar Encuentro o Puntaje</h3>
@@ -170,7 +186,6 @@
           </form>
         </div>
 
-        <!-- Reglas y creación rápida de curso / torneo -->
         <div class="stack-col">
           <div class="card">
             <div class="card-header">
@@ -208,7 +223,6 @@
         </div>
       </div>
 
-      <!-- Modal/panel inline para crear nuevo intercurso -->
       <div id="newTournamentPanel" class="card mt-16 hidden">
         <div class="card-header">
           <h3>Crear Nuevo Intercurso</h3>
@@ -218,7 +232,7 @@
           <div class="form-row">
             <div class="form-group">
               <label for="tName">Nombre del Intercurso</label>
-              <input id="tName" type="text" class="text-input" placeholder="Ej. Juegos y Retos Intercursos 2026" required />
+              <input id="tName" type="text" class="text-input" placeholder="Ej. Juegos y Retos Intercursos 2027" required />
             </div>
             <div class="form-group">
               <label for="tGroupLabel">Etiqueta regional del grupo</label>
@@ -240,7 +254,7 @@
       </div>
     </section>
 
-    <!-- VISTA 3: BASE DE PARTICIPANTES Y AVATARES -->
+    <!-- VISTA 4: BASE DE PARTICIPANTES Y AVATARES -->
     <section id="view-participantes" class="view-section" aria-labelledby="heading-participantes">
       <div class="view-header">
         <div>
@@ -256,7 +270,6 @@
       </div>
 
       <div class="split-grid">
-        <!-- Alta individual con selector de avatar -->
         <div class="card">
           <div class="card-header">
             <h3>Registrar Participante</h3>
@@ -308,7 +321,6 @@
           </form>
         </div>
 
-        <!-- Carga masiva rápida -->
         <div class="card">
           <div class="card-header">
             <h3>Carga Masiva Rápida (Pegar o CSV)</h3>
@@ -335,11 +347,11 @@
       </div>
     </section>
 
-    <!-- VISTA 4: AJUSTES, PRIVACIDAD Y DEMO -->
+    <!-- VISTA 5: AJUSTES, QR PÚBLICO Y DEMO -->
     <section id="view-configuracion" class="view-section" aria-labelledby="heading-configuracion">
       <div class="view-header">
         <div>
-          <h2 id="heading-configuracion">Configuración Regional, Privacidad y Demo</h2>
+          <h2 id="heading-configuracion">Configuración Regional, Enlace QR y Demo</h2>
           <p class="muted-text">Ajustes pensados para instituciones educativas públicas de Latinoamérica.</p>
         </div>
       </div>
@@ -367,15 +379,36 @@
 
         <div class="card">
           <div class="card-header">
-            <h3>Datos de Demostración y Reinicio</h3>
+            <h3>Acceso Rápido / Enlace Público</h3>
+            <span class="badge-soft">Comunidad escolar</span>
           </div>
           <p class="muted-text small-copy">
-            Ideal para presentar la propuesta a directivos, coordinadores o docentes embajadores en pocos minutos.
+            Comparte el enlace de la aplicación o copia/imprime el código QR para que estudiantes y familias revisen posiciones y llaves.
           </p>
-          <div class="stack-buttons">
-            <button id="btnLoadDemo" type="button" class="btn btn-secondary">Cargar / Restaurar Demo Intercursos</button>
-            <button id="btnResetAll" type="button" class="btn btn-danger-outline">Borrar datos locales del navegador</button>
+          <div class="qr-box mt-16">
+            <div id="qrMatrixContainer" class="qr-matrix" aria-label="Código QR de acceso rápido"></div>
+            <div>
+              <div class="standing-title">Enlace actual</div>
+              <code id="shareUrlText" class="qr-url"></code>
+              <div class="action-row mt-16">
+                <button id="btnCopyShareUrl" type="button" class="btn btn-secondary btn-sm">Copiar enlace</button>
+                <span id="copyFeedback" class="muted-text small-copy"></span>
+              </div>
+            </div>
           </div>
+        </div>
+      </div>
+
+      <div class="card mt-16">
+        <div class="card-header">
+          <h3>Datos de Demostración y Reinicio</h3>
+        </div>
+        <p class="muted-text small-copy">
+          Ideal para presentar la propuesta a directivos, coordinadores o docentes embajadores en pocos minutos.
+        </p>
+        <div class="stack-buttons">
+          <button id="btnLoadDemo" type="button" class="btn btn-secondary">Cargar / Restaurar Demo Intercursos</button>
+          <button id="btnResetAll" type="button" class="btn btn-danger-outline">Borrar datos locales del navegador</button>
         </div>
       </div>
     </section>

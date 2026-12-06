@@ -23,6 +23,9 @@
     standingsContainer: document.getElementById('standingsContainer'),
     recentMatchesContainer: document.getElementById('recentMatchesContainer'),
     recognitionsContainer: document.getElementById('recognitionsContainer'),
+    bracketGeneratorForm: document.getElementById('bracketGeneratorForm'),
+    bracketDisciplineInput: document.getElementById('bracketDisciplineInput'),
+    bracketContainer: document.getElementById('bracketContainer'),
     matchForm: document.getElementById('matchForm'),
     matchDiscipline: document.getElementById('matchDiscipline'),
     matchFormat: document.getElementById('matchFormat'),
@@ -60,13 +63,21 @@
     settingsForm: document.getElementById('settingsForm'),
     settingSchoolName: document.getElementById('settingSchoolName'),
     settingPrivacyMode: document.getElementById('settingPrivacyMode'),
+    qrMatrixContainer: document.getElementById('qrMatrixContainer'),
+    shareUrlText: document.getElementById('shareUrlText'),
+    btnCopyShareUrl: document.getElementById('btnCopyShareUrl'),
+    copyFeedback: document.getElementById('copyFeedback'),
     btnLoadDemo: document.getElementById('btnLoadDemo'),
     btnResetAll: document.getElementById('btnResetAll'),
     footerSchoolName: document.getElementById('footerSchoolName')
   };
 
+  function getGroupById(tournament, groupId) {
+    return tournament.groups.find((item) => item.id === groupId) || null;
+  }
+
   function getGroupNameById(tournament, groupId) {
-    const g = tournament.groups.find((item) => item.id === groupId);
+    const g = getGroupById(tournament, groupId);
     return g ? g.name : 'Grupo';
   }
 
@@ -111,6 +122,25 @@
         renderAvatarPicker();
       });
     });
+  }
+
+  function renderQrVisual() {
+    const shareUrl = window.location.href;
+    els.shareUrlText.textContent = shareUrl;
+    let hash = 0;
+    for (let i = 0; i < shareUrl.length; i += 1) {
+      hash = ((hash << 5) - hash) + shareUrl.charCodeAt(i);
+      hash |= 0;
+    }
+    const cells = [];
+    for (let r = 0; r < 7; r += 1) {
+      for (let c = 0; c < 7; c += 1) {
+        const isCorner = (r < 2 && c < 2) || (r < 2 && c > 4) || (r > 4 && c < 2);
+        const bit = isCorner || (((Math.abs(hash) >> ((r * 7 + c) % 24)) & 1) === 1);
+        cells.push(`<span class="qr-cell ${bit ? 'dark' : ''}"></span>`);
+      }
+    }
+    els.qrMatrixContainer.innerHTML = cells.join('');
   }
 
   function updateConnectionUi() {
@@ -263,6 +293,65 @@
       .join('');
   }
 
+  function renderBrackets(tournament) {
+    const brackets = tournament.brackets || [];
+    if (!brackets.length) {
+      els.bracketContainer.innerHTML = `<div class="card"><p class="muted-text">Aún no se han generado llaves para este intercurso. Escribe una disciplina y presiona <strong>Generar Llaves</strong>.</p></div>`;
+      return;
+    }
+
+    els.bracketContainer.innerHTML = brackets
+      .map((brk) => {
+        const slotsHtml = brk.pairs
+          .map((slot) => {
+            const gA = getGroupById(tournament, slot.groupAId);
+            const gB = slot.groupBId ? getGroupById(tournament, slot.groupBId) : null;
+            const winA = slot.winnerId && gA && slot.winnerId === gA.id ? 'winner' : '';
+            const winB = slot.winnerId && gB && slot.winnerId === gB.id ? 'winner' : '';
+
+            return `
+              <div class="bracket-slot">
+                <button type="button" class="bracket-team-btn ${winA}" data-bracket="${brk.id}" data-slot="${slot.id}" data-winner="${gA ? gA.id : ''}">
+                  <span>${gA ? gA.name : 'Pendiente'}</span>
+                  <span>${winA ? 'Ganador ✓' : 'Elegir'}</span>
+                </button>
+                ${
+                  gB
+                    ? `<button type="button" class="bracket-team-btn ${winB}" data-bracket="${brk.id}" data-slot="${slot.id}" data-winner="${gB.id}">
+                        <span>${gB.name}</span>
+                        <span>${winB ? 'Ganador ✓' : 'Elegir'}</span>
+                      </button>`
+                    : `<div class="standing-sub">Pase directo por ronda impar</div>`
+                }
+              </div>
+            `;
+          })
+          .join('');
+
+        return `
+          <div class="bracket-card">
+            <div class="card-header">
+              <h3>${brk.discipline}</h3>
+              <span class="badge-soft">${brk.pairs.length} cruces</span>
+            </div>
+            <div class="bracket-matches-grid">${slotsHtml}</div>
+          </div>
+        `;
+      })
+      .join('');
+
+    els.bracketContainer.querySelectorAll('.bracket-team-btn').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        const bracketId = btn.getAttribute('data-bracket');
+        const slotId = btn.getAttribute('data-slot');
+        const winnerId = btn.getAttribute('data-winner');
+        if (!winnerId) return;
+        window.AstroIntercursos.setBracketWinner(tournament, state, bracketId, slotId, winnerId);
+        renderAll();
+      });
+    });
+  }
+
   function renderParticipants(tournament) {
     const groupFilter = els.participantGroupFilter.value;
     const search = (els.participantSearchInput.value || '').trim().toLowerCase();
@@ -304,6 +393,7 @@
     els.settingSchoolName.value = state.settings?.schoolName || '';
     els.settingPrivacyMode.value = state.settings?.privacyMode || 'initials_surname';
     els.footerSchoolName.textContent = state.settings?.schoolName || '';
+    renderQrVisual();
   }
 
   function renderAll() {
@@ -318,6 +408,7 @@
     populateGroupSelects(tournament);
     populateDisciplineFilter(tournament);
     renderDashboard(tournament);
+    renderBrackets(tournament);
     renderParticipants(tournament);
     renderSettings();
   }
@@ -331,6 +422,15 @@
         sec.classList.toggle('active', sec.id === `view-${targetView}`);
       });
     });
+  });
+
+  // Generar llaves
+  els.bracketGeneratorForm.addEventListener('submit', (e) => {
+    e.preventDefault();
+    const tournament = window.AstroIntercursos.getActiveTournament(state);
+    window.AstroIntercursos.generateBracket(tournament, state, els.bracketDisciplineInput.value);
+    els.bracketDisciplineInput.value = '';
+    renderAll();
   });
 
   // Cambio de torneo activo
@@ -474,7 +574,7 @@
     renderParticipants(window.AstroIntercursos.getActiveTournament(state));
   });
 
-  // Ajustes
+  // Ajustes y enlace QR
   els.settingsForm.addEventListener('submit', (e) => {
     e.preventDefault();
     state.settings = {
@@ -483,6 +583,19 @@
     };
     window.AstroStorage.saveState(state);
     renderAll();
+  });
+
+  els.btnCopyShareUrl.addEventListener('click', () => {
+    const url = window.location.href;
+    if (navigator.clipboard && navigator.clipboard.writeText) {
+      navigator.clipboard.writeText(url).then(() => {
+        els.copyFeedback.textContent = 'Enlace copiado';
+      }).catch(() => {
+        els.copyFeedback.textContent = 'Copia el enlace desde la barra';
+      });
+    } else {
+      els.copyFeedback.textContent = 'Copia el enlace desde la barra';
+    }
   });
 
   // Demo y reinicio
