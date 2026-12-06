@@ -1,0 +1,229 @@
+(() => {
+  function uid(prefix = 'id') {
+    return `${prefix}-${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 6)}`;
+  }
+
+  function getInitials(name = '') {
+    const parts = String(name).trim().split(/\s+/).filter(Boolean);
+    if (parts.length === 0) return '??';
+    if (parts.length === 1) return parts[0].slice(0, 2).toUpperCase();
+    return (parts[0][0] + parts[parts.length - 1][0]).toUpperCase();
+  }
+
+  function formatPublicName(fullName = '', privacyMode = 'visible') {
+    const clean = String(fullName).trim();
+    if (!clean) return 'Participante';
+    if (privacyMode !== 'initials_surname') return clean;
+    const parts = clean.split(/\s+/).filter(Boolean);
+    if (parts.length === 1) return parts[0];
+    const lastInitial = parts[parts.length - 1][0].toUpperCase();
+    return `${parts[0]} ${lastInitial}.`;
+  }
+
+  function getActiveTournament(state) {
+    return (
+      state.tournaments.find((t) => t.id === state.activeTournamentId) ||
+      state.tournaments[0]
+    );
+  }
+
+  function createTournament(state, { name, groupLabelSingular, groupLabelPlural, initialGroups = [] }) {
+    const id = uid('torneo');
+    const palette = ['#2563eb', '#0d9488', '#d97706', '#7c3aed', '#dc2626', '#0284c7'];
+    const groups = initialGroups.map((gName, idx) => ({
+      id: uid('grp'),
+      name: gName.trim(),
+      color: palette[idx % palette.length],
+      bonusPoints: 0,
+      fairPlayNote: 'Participación registrada'
+    }));
+
+    const tournament = {
+      id,
+      name: name.trim(),
+      groupLabelSingular: groupLabelSingular || 'Curso',
+      groupLabelPlural: groupLabelPlural || 'Cursos',
+      status: 'Activo',
+      rules: { win: 3, draw: 1, loss: 1 },
+      groups,
+      participants: [],
+      matches: []
+    };
+
+    state.tournaments.push(tournament);
+    state.activeTournamentId = id;
+    window.AstroStorage.enqueueSync(state, 'CREATE_TOURNAMENT', { tournamentId: id });
+    window.AstroStorage.saveState(state);
+    return tournament;
+  }
+
+  function addGroup(tournament, state, { name, color }) {
+    const group = {
+      id: uid('grp'),
+      name: name.trim(),
+      color: color || '#2563eb',
+      bonusPoints: 0,
+      fairPlayNote: 'Nuevo grupo incorporado'
+    };
+    tournament.groups.push(group);
+    window.AstroStorage.enqueueSync(state, 'ADD_GROUP', { tournamentId: tournament.id, groupId: group.id });
+    window.AstroStorage.saveState(state);
+    return group;
+  }
+
+  function addParticipant(tournament, state, { groupId, displayName, role, status, avatarPreset, avatarUrl }) {
+    const participant = {
+      id: uid('part'),
+      groupId,
+      displayName: displayName.trim(),
+      role: role || 'Jugador',
+      status: status || 'activo',
+      avatarPreset: avatarPreset || 'initials',
+      avatarUrl: (avatarUrl || '').trim(),
+      pointsContributed: 0
+    };
+    tournament.participants.push(participant);
+    window.AstroStorage.enqueueSync(state, 'ADD_PARTICIPANT', { tournamentId: tournament.id, participantId: participant.id });
+    window.AstroStorage.saveState(state);
+    return participant;
+  }
+
+  function bulkImportParticipants(tournament, state, rawText) {
+    const lines = String(rawText || '')
+      .split(/\r?\n/)
+      .map((l) => l.trim())
+      .filter(Boolean);
+
+    let imported = 0;
+    const validPresets = new Set(window.AstroStorage.AVATAR_PRESETS.map((p) => p.id));
+
+    lines.forEach((line) => {
+      const cols = line.split(',').map((c) => c.trim());
+      const name = cols[0];
+      if (!name) return;
+
+      const groupHint = (cols[1] || '').toLowerCase();
+      let matchedGroup = tournament.groups.find((g) => g.name.toLowerCase() === groupHint);
+      if (!matchedGroup && groupHint) {
+        matchedGroup = addGroup(tournament, state, { name: cols[1], color: '#0d9488' });
+      }
+      if (!matchedGroup && tournament.groups.length > 0) {
+        matchedGroup = tournament.groups[0];
+      }
+      if (!matchedGroup) return;
+
+      const role = cols[2] || 'Jugador';
+      const presetCandidate = (cols[3] || 'initials').toLowerCase();
+      const avatarPreset = validPresets.has(presetCandidate) ? presetCandidate : 'initials';
+
+      addParticipant(tournament, state, {
+        groupId: matchedGroup.id,
+        displayName: name,
+        role,
+        status: 'activo',
+        avatarPreset,
+        avatarUrl: ''
+      });
+      imported += 1;
+    });
+
+    return imported;
+  }
+
+  function recordMatch(tournament, state, payload) {
+    const match = {
+      id: uid('match'),
+      discipline: payload.discipline.trim(),
+      format: payload.format || 'duelo',
+      groupAId: payload.groupAId,
+      groupBId: payload.format === 'duelo' ? payload.groupBId : null,
+      scoreA: Number(payload.scoreA) || 0,
+      scoreB: payload.format === 'duelo' ? (Number(payload.scoreB) || 0) : 0,
+      fairPlayBonus: Number(payload.fairPlayBonus) || 0,
+      notes: (payload.notes || '').trim(),
+      createdAt: new Date().toISOString(),
+      synced: false
+    };
+
+    tournament.matches.unshift(match);
+    window.AstroStorage.enqueueSync(state, 'RECORD_MATCH', { tournamentId: tournament.id, matchId: match.id });
+    window.AstroStorage.saveState(state);
+    return match;
+  }
+
+  function computeStandings(tournament) {
+    const { win = 3, draw = 1, loss = 1 } = tournament.rules || {};
+    const table = new Map();
+
+    tournament.groups.forEach((g) => {
+      table.set(g.id, {
+        groupId: g.id,
+        name: g.name,
+        color: g.color,
+        points: Number(g.bonusPoints) || 0,
+        wins: 0,
+        draws: 0,
+        losses: 0,
+        played: 0,
+        fairPlayNote: g.fairPlayNote || ''
+      });
+    });
+
+    tournament.matches.forEach((m) => {
+      const a = table.get(m.groupAId);
+      if (!a) return;
+
+      if (m.format === 'puntaje_directo') {
+        a.points += Number(m.scoreA) + Number(m.fairPlayBonus || 0);
+        a.played += 1;
+        a.wins += 1;
+        return;
+      }
+
+      const b = table.get(m.groupBId);
+      a.played += 1;
+      if (b) b.played += 1;
+
+      if (m.scoreA > m.scoreB) {
+        a.points += win + Number(m.fairPlayBonus || 0);
+        a.wins += 1;
+        if (b) {
+          b.points += loss;
+          b.losses += 1;
+        }
+      } else if (m.scoreB > m.scoreA) {
+        if (b) {
+          b.points += win + Number(m.fairPlayBonus || 0);
+          b.wins += 1;
+        }
+        a.points += loss;
+        a.losses += 1;
+      } else {
+        a.points += draw + Number(m.fairPlayBonus || 0);
+        a.draws += 1;
+        if (b) {
+          b.points += draw;
+          b.draws += 1;
+        }
+      }
+    });
+
+    return Array.from(table.values()).sort((x, y) => {
+      if (y.points !== x.points) return y.points - x.points;
+      if (y.wins !== x.wins) return y.wins - x.wins;
+      return x.name.localeCompare(y.name);
+    });
+  }
+
+  window.AstroIntercursos = {
+    getInitials,
+    formatPublicName,
+    getActiveTournament,
+    createTournament,
+    addGroup,
+    addParticipant,
+    bulkImportParticipants,
+    recordMatch,
+    computeStandings
+  };
+})();

@@ -1,0 +1,530 @@
+(() => {
+  let state = window.AstroStorage.loadState();
+  let selectedAvatarPreset = 'initials';
+
+  const els = {
+    connectionStatus: document.getElementById('connectionStatus'),
+    connectionText: document.getElementById('connectionText'),
+    syncQueueCount: document.getElementById('syncQueueCount'),
+    btnSyncNow: document.getElementById('btnSyncNow'),
+    navTabs: Array.from(document.querySelectorAll('.nav-tab')),
+    viewSections: Array.from(document.querySelectorAll('.view-section')),
+    tournamentSelect: document.getElementById('tournamentSelect'),
+    tournamentStatusTag: document.getElementById('tournamentStatusTag'),
+    tournamentModeInfo: document.getElementById('tournamentModeInfo'),
+    btnNewTournamentModal: document.getElementById('btnNewTournamentModal'),
+    btnPrintReport: document.getElementById('btnPrintReport'),
+    newTournamentPanel: document.getElementById('newTournamentPanel'),
+    btnCancelNewTournament: document.getElementById('btnCancelNewTournament'),
+    newTournamentForm: document.getElementById('newTournamentForm'),
+    publicSearchInput: document.getElementById('publicSearchInput'),
+    publicDisciplineFilter: document.getElementById('publicDisciplineFilter'),
+    kpisGrid: document.getElementById('kpisGrid'),
+    standingsContainer: document.getElementById('standingsContainer'),
+    recentMatchesContainer: document.getElementById('recentMatchesContainer'),
+    recognitionsContainer: document.getElementById('recognitionsContainer'),
+    matchForm: document.getElementById('matchForm'),
+    matchDiscipline: document.getElementById('matchDiscipline'),
+    matchFormat: document.getElementById('matchFormat'),
+    matchGroupA: document.getElementById('matchGroupA'),
+    matchGroupB: document.getElementById('matchGroupB'),
+    groupBWrapper: document.getElementById('groupBWrapper'),
+    matchScoreA: document.getElementById('matchScoreA'),
+    matchScoreB: document.getElementById('matchScoreB'),
+    scoreBWrapper: document.getElementById('scoreBWrapper'),
+    matchFairPlay: document.getElementById('matchFairPlay'),
+    matchNotes: document.getElementById('matchNotes'),
+    rulesForm: document.getElementById('rulesForm'),
+    ruleWin: document.getElementById('ruleWin'),
+    ruleDraw: document.getElementById('ruleDraw'),
+    ruleLoss: document.getElementById('ruleLoss'),
+    addGroupForm: document.getElementById('addGroupForm'),
+    newGroupName: document.getElementById('newGroupName'),
+    newGroupColor: document.getElementById('newGroupColor'),
+    btnExportCsv: document.getElementById('btnExportCsv'),
+    btnExportJson: document.getElementById('btnExportJson'),
+    participantGroupFilter: document.getElementById('participantGroupFilter'),
+    participantSearchInput: document.getElementById('participantSearchInput'),
+    participantForm: document.getElementById('participantForm'),
+    pName: document.getElementById('pName'),
+    pGroup: document.getElementById('pGroup'),
+    pRole: document.getElementById('pRole'),
+    pStatus: document.getElementById('pStatus'),
+    avatarPicker: document.getElementById('avatarPicker'),
+    pAvatarUrl: document.getElementById('pAvatarUrl'),
+    bulkImportForm: document.getElementById('bulkImportForm'),
+    bulkImportText: document.getElementById('bulkImportText'),
+    btnFillSampleBulk: document.getElementById('btnFillSampleBulk'),
+    participantsCount: document.getElementById('participantsCount'),
+    participantsGrid: document.getElementById('participantsGrid'),
+    settingsForm: document.getElementById('settingsForm'),
+    settingSchoolName: document.getElementById('settingSchoolName'),
+    settingPrivacyMode: document.getElementById('settingPrivacyMode'),
+    btnLoadDemo: document.getElementById('btnLoadDemo'),
+    btnResetAll: document.getElementById('btnResetAll'),
+    footerSchoolName: document.getElementById('footerSchoolName')
+  };
+
+  function getGroupNameById(tournament, groupId) {
+    const g = tournament.groups.find((item) => item.id === groupId);
+    return g ? g.name : 'Grupo';
+  }
+
+  function renderAvatarBadge(participantOrPreset, fallbackName = '') {
+    const presets = window.AstroStorage.AVATAR_PRESETS;
+    const presetId = typeof participantOrPreset === 'string'
+      ? participantOrPreset
+      : (participantOrPreset.avatarPreset || 'initials');
+    const avatarUrl = typeof participantOrPreset === 'object' ? (participantOrPreset.avatarUrl || '') : '';
+    const displayName = typeof participantOrPreset === 'object' ? participantOrPreset.displayName : fallbackName;
+
+    const preset = presets.find((p) => p.id === presetId) || presets[0];
+
+    if (avatarUrl) {
+      return `<span class="avatar-badge" style="background:${preset.color}"><img src="${avatarUrl}" alt="${displayName}" onerror="this.remove();" /></span>`;
+    }
+
+    const content = presetId === 'initials'
+      ? window.AstroIntercursos.getInitials(displayName || preset.symbol)
+      : preset.symbol;
+
+    return `<span class="avatar-badge" style="background:${preset.color}">${content}</span>`;
+  }
+
+  function renderAvatarPicker() {
+    const presets = window.AstroStorage.AVATAR_PRESETS;
+    els.avatarPicker.innerHTML = presets
+      .map((p) => {
+        const selected = p.id === selectedAvatarPreset ? 'selected' : '';
+        return `
+          <button type="button" class="avatar-choice ${selected}" data-preset="${p.id}">
+            <span>${p.symbol}</span>
+            <span>${p.label}</span>
+          </button>
+        `;
+      })
+      .join('');
+
+    els.avatarPicker.querySelectorAll('.avatar-choice').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        selectedAvatarPreset = btn.getAttribute('data-preset');
+        renderAvatarPicker();
+      });
+    });
+  }
+
+  function updateConnectionUi() {
+    const online = navigator.onLine;
+    els.connectionStatus.className = `status-pill ${online ? 'status-online' : 'status-offline'}`;
+    els.connectionText.textContent = online ? 'En línea' : 'Sin conexión (Modo local)';
+    els.syncQueueCount.textContent = String(state.syncQueue.length);
+  }
+
+  function applyRegionalLabels(tournament) {
+    const singular = tournament.groupLabelSingular || 'Curso';
+    const plural = tournament.groupLabelPlural || 'Cursos';
+    document.querySelectorAll('.label-group-singular').forEach((el) => {
+      el.textContent = singular;
+    });
+    document.querySelectorAll('.label-group-plural').forEach((el) => {
+      el.textContent = plural;
+    });
+    els.tournamentModeInfo.textContent = `Nomenclatura: ${singular} · Reglas: ${tournament.rules.win}V / ${tournament.rules.draw}E / ${tournament.rules.loss}P`;
+  }
+
+  function populateTournamentSelector() {
+    els.tournamentSelect.innerHTML = state.tournaments
+      .map((t) => `<option value="${t.id}" ${t.id === state.activeTournamentId ? 'selected' : ''}>${t.name}</option>`)
+      .join('');
+  }
+
+  function populateGroupSelects(tournament) {
+    const optionsHtml = tournament.groups
+      .map((g) => `<option value="${g.id}">${g.name}</option>`)
+      .join('');
+
+    els.matchGroupA.innerHTML = optionsHtml;
+    els.matchGroupB.innerHTML = optionsHtml;
+    if (tournament.groups.length > 1) {
+      els.matchGroupB.selectedIndex = 1;
+    }
+
+    els.pGroup.innerHTML = optionsHtml;
+
+    const currentFilter = els.participantGroupFilter.value;
+    els.participantGroupFilter.innerHTML = `<option value="ALL">Todos los grupos</option>${optionsHtml}`;
+    if (Array.from(els.participantGroupFilter.options).some((o) => o.value === currentFilter)) {
+      els.participantGroupFilter.value = currentFilter;
+    }
+  }
+
+  function populateDisciplineFilter(tournament) {
+    const disciplines = Array.from(new Set(tournament.matches.map((m) => m.discipline))).filter(Boolean);
+    const current = els.publicDisciplineFilter.value;
+    els.publicDisciplineFilter.innerHTML = `<option value="ALL">Todas las disciplinas</option>${disciplines
+      .map((d) => `<option value="${d}">${d}</option>`)
+      .join('')}`;
+    if (disciplines.includes(current)) {
+      els.publicDisciplineFilter.value = current;
+    }
+  }
+
+  function renderDashboard(tournament) {
+    const standings = window.AstroIntercursos.computeStandings(tournament);
+    const activeParticipants = tournament.participants.filter((p) => p.status === 'activo');
+
+    els.kpisGrid.innerHTML = `
+      <div class="kpi-card">
+        <div class="kpi-label">${tournament.groupLabelPlural}</div>
+        <div class="kpi-value">${tournament.groups.length}</div>
+      </div>
+      <div class="kpi-card">
+        <div class="kpi-label">Participantes activos</div>
+        <div class="kpi-value">${activeParticipants.length}</div>
+      </div>
+      <div class="kpi-card">
+        <div class="kpi-label">Pruebas / Encuentros</div>
+        <div class="kpi-value">${tournament.matches.length}</div>
+      </div>
+      <div class="kpi-card">
+        <div class="kpi-label">Líder actual</div>
+        <div class="kpi-value">${standings[0] ? standings[0].name : '—'}</div>
+      </div>
+    `;
+
+    const q = (els.publicSearchInput.value || '').trim().toLowerCase();
+    const filteredStandings = q
+      ? standings.filter((row) => row.name.toLowerCase().includes(q))
+      : standings;
+
+    els.standingsContainer.innerHTML = filteredStandings.length
+      ? filteredStandings
+          .map((row, idx) => {
+            const rankClass = idx === 0 ? 'rank-1' : idx === 1 ? 'rank-2' : idx === 2 ? 'rank-3' : '';
+            return `
+              <div class="standing-row">
+                <div class="standing-left">
+                  <span class="rank-num ${rankClass}">${idx + 1}</span>
+                  <span class="group-swatch" style="background:${row.color}"></span>
+                  <div>
+                    <div class="standing-title">${row.name}</div>
+                    <div class="standing-sub">${row.played} pruebas · ${row.wins} ganados · ${row.draws} empates</div>
+                  </div>
+                </div>
+                <div class="standing-points">${row.points} pts</div>
+              </div>
+            `;
+          })
+          .join('')
+      : `<p class="muted-text">No hay grupos que coincidan con la búsqueda.</p>`;
+
+    const discFilter = els.publicDisciplineFilter.value;
+    const filteredMatches = tournament.matches.filter((m) => {
+      const matchesDisc = discFilter === 'ALL' || m.discipline === discFilter;
+      const nameA = getGroupNameById(tournament, m.groupAId).toLowerCase();
+      const nameB = m.groupBId ? getGroupNameById(tournament, m.groupBId).toLowerCase() : '';
+      const matchesQuery = !q || m.discipline.toLowerCase().includes(q) || nameA.includes(q) || nameB.includes(q);
+      return matchesDisc && matchesQuery;
+    });
+
+    els.matchesCountLabel.textContent = `${filteredMatches.length} registros`;
+    els.recentMatchesContainer.innerHTML = filteredMatches.length
+      ? filteredMatches
+          .slice(0, 8)
+          .map((m) => {
+            const gA = getGroupNameById(tournament, m.groupAId);
+            const isDuel = m.format === 'duelo';
+            const gB = isDuel ? getGroupNameById(tournament, m.groupBId) : '';
+            const label = isDuel ? `${gA} vs ${gB}` : `${gA} (Puntaje directo)`;
+            const scoreText = isDuel ? `${m.scoreA} - ${m.scoreB}` : `${m.scoreA} pts`;
+            return `
+              <div class="match-item">
+                <div>
+                  <div class="match-discipline">${m.discipline}</div>
+                  <div class="match-teams">${label}</div>
+                  ${m.notes ? `<div class="standing-sub">${m.notes}</div>` : ''}
+                </div>
+                <div class="match-score">${scoreText}</div>
+              </div>
+            `;
+          })
+          .join('')
+      : `<p class="muted-text">Aún no hay resultados registrados con este filtro.</p>`;
+
+    els.recognitionsContainer.innerHTML = tournament.groups
+      .map(
+        (g) => `
+        <div class="recognition-card">
+          <div class="recognition-title">${g.name} · +${g.bonusPoints || 0} bono Fair Play</div>
+          <div class="standing-sub">${g.fairPlayNote || 'Convivencia y participación activa'}</div>
+        </div>
+      `
+      )
+      .join('');
+  }
+
+  function renderParticipants(tournament) {
+    const groupFilter = els.participantGroupFilter.value;
+    const search = (els.participantSearchInput.value || '').trim().toLowerCase();
+    const privacyMode = state.settings?.privacyMode || 'visible';
+
+    const list = tournament.participants.filter((p) => {
+      const okGroup = groupFilter === 'ALL' || p.groupId === groupFilter;
+      const okSearch =
+        !search ||
+        p.displayName.toLowerCase().includes(search) ||
+        p.role.toLowerCase().includes(search);
+      return okGroup && okSearch;
+    });
+
+    els.participantsCount.textContent = String(list.length);
+    els.participantsGrid.innerHTML = list.length
+      ? list
+          .map((p) => {
+            const groupName = getGroupNameById(tournament, p.groupId);
+            const shownName = window.AstroIntercursos.formatPublicName(p.displayName, privacyMode);
+            return `
+              <div class="participant-card">
+                <div class="participant-info">
+                  ${renderAvatarBadge(p)}
+                  <div style="min-width:0">
+                    <div class="participant-name" title="${p.displayName}">${shownName}</div>
+                    <div class="participant-meta">${groupName} · ${p.role}</div>
+                  </div>
+                </div>
+                <span class="status-chip status-${p.status}">${p.status}</span>
+              </div>
+            `;
+          })
+          .join('')
+      : `<p class="muted-text">No hay participantes registrados con este filtro.</p>`;
+  }
+
+  function renderSettings() {
+    els.settingSchoolName.value = state.settings?.schoolName || '';
+    els.settingPrivacyMode.value = state.settings?.privacyMode || 'initials_surname';
+    els.footerSchoolName.textContent = state.settings?.schoolName || '';
+  }
+
+  function renderAll() {
+    const tournament = window.AstroIntercursos.getActiveTournament(state);
+    els.ruleWin.value = tournament.rules.win;
+    els.ruleDraw.value = tournament.rules.draw;
+    els.ruleLoss.value = tournament.rules.loss;
+
+    updateConnectionUi();
+    populateTournamentSelector();
+    applyRegionalLabels(tournament);
+    populateGroupSelects(tournament);
+    populateDisciplineFilter(tournament);
+    renderDashboard(tournament);
+    renderParticipants(tournament);
+    renderSettings();
+  }
+
+  // Navegación entre pestañas
+  els.navTabs.forEach((tab) => {
+    tab.addEventListener('click', () => {
+      const targetView = tab.getAttribute('data-view');
+      els.navTabs.forEach((t) => t.classList.toggle('active', t === tab));
+      els.viewSections.forEach((sec) => {
+        sec.classList.toggle('active', sec.id === `view-${targetView}`);
+      });
+    });
+  });
+
+  // Cambio de torneo activo
+  els.tournamentSelect.addEventListener('change', (e) => {
+    state.activeTournamentId = e.target.value;
+    window.AstroStorage.saveState(state);
+    renderAll();
+  });
+
+  // Nuevo torneo
+  els.btnNewTournamentModal.addEventListener('click', () => {
+    els.newTournamentPanel.classList.remove('hidden');
+  });
+  els.btnCancelNewTournament.addEventListener('click', () => {
+    els.newTournamentPanel.classList.add('hidden');
+  });
+  els.newTournamentForm.addEventListener('submit', (e) => {
+    e.preventDefault();
+    const [singular, plural] = els.tGroupLabel.value.split('|');
+    const groupsList = els.tInitialGroups.value
+      .split(',')
+      .map((s) => s.trim())
+      .filter(Boolean);
+
+    window.AstroIntercursos.createTournament(state, {
+      name: els.tName.value,
+      groupLabelSingular: singular,
+      groupLabelPlural: plural,
+      initialGroups: groupsList.length ? groupsList : ['Grupo A', 'Grupo B']
+    });
+    els.newTournamentForm.reset();
+    els.newTournamentPanel.classList.add('hidden');
+    renderAll();
+  });
+
+  // Formato de encuentro vs puntaje directo
+  els.matchFormat.addEventListener('change', () => {
+    const isDuel = els.matchFormat.value === 'duelo';
+    els.groupBWrapper.classList.toggle('hidden', !isDuel);
+    els.scoreBWrapper.classList.toggle('hidden', !isDuel);
+  });
+
+  // Guardar resultado
+  els.matchForm.addEventListener('submit', (e) => {
+    e.preventDefault();
+    const tournament = window.AstroIntercursos.getActiveTournament(state);
+    window.AstroIntercursos.recordMatch(tournament, state, {
+      discipline: els.matchDiscipline.value,
+      format: els.matchFormat.value,
+      groupAId: els.matchGroupA.value,
+      groupBId: els.matchGroupB.value,
+      scoreA: els.matchScoreA.value,
+      scoreB: els.matchScoreB.value,
+      fairPlayBonus: els.matchFairPlay.value,
+      notes: els.matchNotes.value
+    });
+    els.matchDiscipline.value = '';
+    els.matchScoreA.value = '0';
+    els.matchScoreB.value = '0';
+    els.matchFairPlay.value = '0';
+    els.matchNotes.value = '';
+    renderAll();
+  });
+
+  // Actualizar reglas
+  els.rulesForm.addEventListener('submit', (e) => {
+    e.preventDefault();
+    const tournament = window.AstroIntercursos.getActiveTournament(state);
+    tournament.rules = {
+      win: Number(els.ruleWin.value) || 0,
+      draw: Number(els.ruleDraw.value) || 0,
+      loss: Number(els.ruleLoss.value) || 0
+    };
+    window.AstroStorage.saveState(state);
+    renderAll();
+  });
+
+  // Agregar grupo/curso
+  els.addGroupForm.addEventListener('submit', (e) => {
+    e.preventDefault();
+    if (!els.newGroupName.value.trim()) return;
+    const tournament = window.AstroIntercursos.getActiveTournament(state);
+    window.AstroIntercursos.addGroup(tournament, state, {
+      name: els.newGroupName.value,
+      color: els.newGroupColor.value
+    });
+    els.newGroupName.value = '';
+    renderAll();
+  });
+
+  // Registrar participante
+  els.participantForm.addEventListener('submit', (e) => {
+    e.preventDefault();
+    const tournament = window.AstroIntercursos.getActiveTournament(state);
+    window.AstroIntercursos.addParticipant(tournament, state, {
+      groupId: els.pGroup.value,
+      displayName: els.pName.value,
+      role: els.pRole.value,
+      status: els.pStatus.value,
+      avatarPreset: selectedAvatarPreset,
+      avatarUrl: els.pAvatarUrl.value
+    });
+    els.pName.value = '';
+    els.pAvatarUrl.value = '';
+    selectedAvatarPreset = 'initials';
+    renderAvatarPicker();
+    renderAll();
+  });
+
+  // Carga masiva
+  els.btnFillSampleBulk.addEventListener('click', () => {
+    els.bulkImportText.value = [
+      'Ana Torres, 3er Grado A, Capitán, star',
+      'Bruno Vega, 3er Grado A, Jugador, bolt',
+      'Elena Díaz, 3er Grado B, Capitán, leaf',
+      'Felipe Ruiz, 4to Grado B, Jugador, trophy'
+    ].join('\n');
+  });
+
+  els.bulkImportForm.addEventListener('submit', (e) => {
+    e.preventDefault();
+    const tournament = window.AstroIntercursos.getActiveTournament(state);
+    const count = window.AstroIntercursos.bulkImportParticipants(tournament, state, els.bulkImportText.value);
+    if (count > 0) {
+      els.bulkImportText.value = '';
+      renderAll();
+    }
+  });
+
+  // Filtros en vivo
+  els.publicSearchInput.addEventListener('input', () => {
+    renderDashboard(window.AstroIntercursos.getActiveTournament(state));
+  });
+  els.publicDisciplineFilter.addEventListener('change', () => {
+    renderDashboard(window.AstroIntercursos.getActiveTournament(state));
+  });
+  els.participantGroupFilter.addEventListener('change', () => {
+    renderParticipants(window.AstroIntercursos.getActiveTournament(state));
+  });
+  els.participantSearchInput.addEventListener('input', () => {
+    renderParticipants(window.AstroIntercursos.getActiveTournament(state));
+  });
+
+  // Ajustes
+  els.settingsForm.addEventListener('submit', (e) => {
+    e.preventDefault();
+    state.settings = {
+      schoolName: els.settingSchoolName.value.trim(),
+      privacyMode: els.settingPrivacyMode.value
+    };
+    window.AstroStorage.saveState(state);
+    renderAll();
+  });
+
+  // Demo y reinicio
+  els.btnLoadDemo.addEventListener('click', () => {
+    state = window.AstroStorage.createDemoState();
+    window.AstroStorage.saveState(state);
+    renderAll();
+  });
+
+  els.btnResetAll.addEventListener('click', () => {
+    state = window.AstroStorage.resetAllState();
+    renderAll();
+  });
+
+  // Exportar e imprimir
+  els.btnExportCsv.addEventListener('click', () => {
+    window.AstroExport.exportStandingsCsv(window.AstroIntercursos.getActiveTournament(state));
+  });
+  els.btnExportJson.addEventListener('click', () => {
+    window.AstroExport.exportStateJson(state);
+  });
+  els.btnPrintReport.addEventListener('click', () => {
+    window.print();
+  });
+
+  // Sincronización y estado de red
+  els.btnSyncNow.addEventListener('click', () => {
+    window.AstroStorage.flushSyncQueue(state);
+    updateConnectionUi();
+  });
+  window.addEventListener('online', updateConnectionUi);
+  window.addEventListener('offline', updateConnectionUi);
+
+  // Registro de Service Worker
+  if ('serviceWorker' in navigator) {
+    window.addEventListener('load', () => {
+      navigator.serviceWorker.register('./sw.js').catch((err) => {
+        console.warn('Service Worker no registrado:', err);
+      });
+    });
+  }
+
+  renderAvatarPicker();
+  renderAll();
+})();

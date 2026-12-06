@@ -1,0 +1,395 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta name="theme-color" content="#1e3a5f" />
+  <meta name="description" content="AstroAula Intercursos: plataforma educativa liviana con modo sin conexión, base de participantes con avatares y gestión de competencias intercursos para instituciones públicas de Latinoamérica." />
+  <title>AstroAula Intercursos</title>
+  <link rel="manifest" href="manifest.json" />
+  <link rel="stylesheet" href="css/styles.css" />
+  <link rel="stylesheet" href="css/intercursos.css" />
+</head>
+<body>
+  <header class="app-header no-print">
+    <div class="brand-wrap">
+      <div class="brand-badge" aria-hidden="true">AA</div>
+      <div>
+        <h1 class="brand-title">AstroAula Intercursos</h1>
+        <p class="brand-subtitle">Competencias escolares · Base de participantes y avatares · Offline-first</p>
+      </div>
+    </div>
+
+    <div class="status-controls">
+      <span id="connectionStatus" class="status-pill status-online" role="status" aria-live="polite">
+        <span class="status-dot"></span>
+        <span id="connectionText">En línea</span>
+      </span>
+      <span id="syncQueueBadge" class="queue-pill" title="Cambios pendientes de sincronización">
+        Pendientes: <strong id="syncQueueCount">0</strong>
+      </span>
+      <button id="btnSyncNow" type="button" class="btn btn-secondary btn-sm">Sincronizar</button>
+    </div>
+  </header>
+
+  <nav class="main-nav no-print" aria-label="Navegación principal">
+    <button type="button" class="nav-tab active" data-view="tablero">Tablero y Posiciones</button>
+    <button type="button" class="nav-tab" data-view="organizador">Organizador y Resultados</button>
+    <button type="button" class="nav-tab" data-view="participantes">Participantes y Avatares</button>
+    <button type="button" class="nav-tab" data-view="configuracion">Ajustes y Demo</button>
+  </nav>
+
+  <main class="app-main">
+    <!-- Banner superior del torneo activo -->
+    <section class="tournament-banner" aria-label="Torneo activo">
+      <div class="tournament-meta">
+        <label for="tournamentSelect" class="sr-only">Seleccionar torneo</label>
+        <select id="tournamentSelect" class="select-input"></select>
+        <span id="tournamentStatusTag" class="tag">Activo</span>
+        <span id="tournamentModeInfo" class="muted-text"></span>
+      </div>
+      <div class="tournament-quick-actions no-print">
+        <button id="btnNewTournamentModal" type="button" class="btn btn-primary btn-sm">+ Nuevo Intercurso</button>
+        <button id="btnPrintReport" type="button" class="btn btn-secondary btn-sm">Imprimir / Acta</button>
+      </div>
+    </section>
+
+    <!-- VISTA 1: TABLERO PÚBLICO Y POSICIONES -->
+    <section id="view-tablero" class="view-section active" aria-labelledby="heading-tablero">
+      <div class="view-header">
+        <div>
+          <h2 id="heading-tablero">Tablero General y Reconocimientos</h2>
+          <p class="muted-text">Vista ágil para estudiantes, familias y docentes. Funciona con datos locales incluso sin señal.</p>
+        </div>
+        <div class="filter-bar no-print">
+          <input id="publicSearchInput" type="search" class="text-input" placeholder="Buscar curso o participante..." aria-label="Buscar curso o participante" />
+          <select id="publicDisciplineFilter" class="select-input" aria-label="Filtrar por disciplina">
+            <option value="ALL">Todas las disciplinas</option>
+          </select>
+        </div>
+      </div>
+
+      <div id="kpisGrid" class="kpi-grid"></div>
+
+      <div class="split-grid">
+        <div class="card">
+          <div class="card-header">
+            <h3>Tabla General por <span class="label-group-plural">Cursos</span></h3>
+            <span class="badge-soft" id="standingsRuleHint">Puntaje acumulado</span>
+          </div>
+          <div id="standingsContainer" class="standings-list"></div>
+        </div>
+
+        <div class="card">
+          <div class="card-header">
+            <h3>Últimos Resultados y Pruebas</h3>
+            <span class="badge-soft" id="matchesCountLabel">0 registros</span>
+          </div>
+          <div id="recentMatchesContainer" class="matches-list"></div>
+        </div>
+      </div>
+
+      <div class="card mt-16">
+        <div class="card-header">
+          <h3>Reconocimientos Especiales y Juego Limpio</h3>
+          <span class="badge-soft">Convivencia y participación</span>
+        </div>
+        <div id="recognitionsContainer" class="recognitions-grid"></div>
+      </div>
+    </section>
+
+    <!-- VISTA 2: ORGANIZADOR Y REGISTRO DE RESULTADOS -->
+    <section id="view-organizador" class="view-section" aria-labelledby="heading-organizador">
+      <div class="view-header">
+        <div>
+          <h2 id="heading-organizador">Gestión del Intercurso y Registro</h2>
+          <p class="muted-text">Crea disciplinas, configura reglas de puntaje, registra encuentros o puntos directos y exporta actas.</p>
+        </div>
+        <div class="action-row no-print">
+          <button id="btnExportCsv" type="button" class="btn btn-secondary btn-sm">Exportar CSV</button>
+          <button id="btnExportJson" type="button" class="btn btn-secondary btn-sm">Respaldo JSON</button>
+        </div>
+      </div>
+
+      <div class="split-grid">
+        <!-- Registrar resultado / puntaje -->
+        <div class="card">
+          <div class="card-header">
+            <h3>Registrar Encuentro o Puntaje</h3>
+            <span class="badge-soft">Offline-ready</span>
+          </div>
+          <form id="matchForm" class="stack-form">
+            <div class="form-row">
+              <div class="form-group">
+                <label for="matchDiscipline">Disciplina / Modalidad</label>
+                <input id="matchDiscipline" name="discipline" type="text" class="text-input" placeholder="Ej. Fútbol Sala, Ajedrez, Ortografía" required />
+              </div>
+              <div class="form-group">
+                <label for="matchFormat">Tipo de registro</label>
+                <select id="matchFormat" name="format" class="select-input">
+                  <option value="duelo">Encuentro entre 2 grupos</option>
+                  <option value="puntaje_directo">Puntaje directo por grupo / prueba</option>
+                </select>
+              </div>
+            </div>
+
+            <div class="form-row">
+              <div class="form-group">
+                <label for="matchGroupA"><span class="label-group-singular">Curso</span> A / Principal</label>
+                <select id="matchGroupA" name="groupA" class="select-input" required></select>
+              </div>
+              <div class="form-group" id="groupBWrapper">
+                <label for="matchGroupB"><span class="label-group-singular">Curso</span> B / Rival</label>
+                <select id="matchGroupB" name="groupB" class="select-input"></select>
+              </div>
+            </div>
+
+            <div class="form-row">
+              <div class="form-group">
+                <label for="matchScoreA">Marcador / Puntos A</label>
+                <input id="matchScoreA" name="scoreA" type="number" min="0" step="1" class="text-input" value="0" required />
+              </div>
+              <div class="form-group" id="scoreBWrapper">
+                <label for="matchScoreB">Marcador / Puntos B</label>
+                <input id="matchScoreB" name="scoreB" type="number" min="0" step="1" class="text-input" value="0" />
+              </div>
+            </div>
+
+            <div class="form-row">
+              <div class="form-group">
+                <label for="matchFairPlay">Bono Fair Play / Participación (pts extra)</label>
+                <input id="matchFairPlay" name="fairPlayBonus" type="number" min="0" step="1" class="text-input" value="0" />
+              </div>
+              <div class="form-group">
+                <label for="matchNotes">Observación breve</label>
+                <input id="matchNotes" name="notes" type="text" class="text-input" placeholder="Ej. Final categoría intermedia" />
+              </div>
+            </div>
+
+            <button type="submit" class="btn btn-primary">Guardar Resultado y Sumar Puntos</button>
+          </form>
+        </div>
+
+        <!-- Reglas y creación rápida de curso / torneo -->
+        <div class="stack-col">
+          <div class="card">
+            <div class="card-header">
+              <h3>Reglas de Puntaje del Torneo</h3>
+            </div>
+            <form id="rulesForm" class="stack-form">
+              <div class="form-row-3">
+                <div class="form-group">
+                  <label for="ruleWin">Victoria</label>
+                  <input id="ruleWin" name="win" type="number" min="0" class="text-input" value="3" required />
+                </div>
+                <div class="form-group">
+                  <label for="ruleDraw">Empate</label>
+                  <input id="ruleDraw" name="draw" type="number" min="0" class="text-input" value="1" required />
+                </div>
+                <div class="form-group">
+                  <label for="ruleLoss">Participación / Derrota</label>
+                  <input id="ruleLoss" name="loss" type="number" min="0" class="text-input" value="1" required />
+                </div>
+              </div>
+              <button type="submit" class="btn btn-secondary btn-sm">Actualizar Reglas y Recalcular</button>
+            </form>
+          </div>
+
+          <div class="card">
+            <div class="card-header">
+              <h3>Agregar <span class="label-group-singular">Curso</span> / Grupo</h3>
+            </div>
+            <form id="addGroupForm" class="inline-form">
+              <input id="newGroupName" type="text" class="text-input" placeholder="Ej. 4to Grado B o 2do Año A" required />
+              <input id="newGroupColor" type="color" class="color-input" value="#2563eb" title="Color distintivo del grupo" />
+              <button type="submit" class="btn btn-primary btn-sm">Agregar</button>
+            </form>
+          </div>
+        </div>
+      </div>
+
+      <!-- Modal/panel inline para crear nuevo intercurso -->
+      <div id="newTournamentPanel" class="card mt-16 hidden">
+        <div class="card-header">
+          <h3>Crear Nuevo Intercurso</h3>
+          <button id="btnCancelNewTournament" type="button" class="btn btn-secondary btn-sm">Cerrar</button>
+        </div>
+        <form id="newTournamentForm" class="stack-form">
+          <div class="form-row">
+            <div class="form-group">
+              <label for="tName">Nombre del Intercurso</label>
+              <input id="tName" type="text" class="text-input" placeholder="Ej. Juegos y Retos Intercursos 2026" required />
+            </div>
+            <div class="form-group">
+              <label for="tGroupLabel">Etiqueta regional del grupo</label>
+              <select id="tGroupLabel" class="select-input">
+                <option value="Grado y Sección|Grados y Secciones">Grado y Sección</option>
+                <option value="Curso|Cursos">Curso</option>
+                <option value="Año|Años">Año</option>
+                <option value="Nivel|Niveles">Nivel</option>
+                <option value="Aula|Aulas">Aula</option>
+              </select>
+            </div>
+          </div>
+          <div class="form-group">
+            <label for="tInitialGroups">Grupos iniciales (separados por coma)</label>
+            <input id="tInitialGroups" type="text" class="text-input" value="1ro A, 1ro B, 2do A, 2do B" />
+          </div>
+          <button type="submit" class="btn btn-primary">Crear Torneo</button>
+        </form>
+      </div>
+    </section>
+
+    <!-- VISTA 3: BASE DE PARTICIPANTES Y AVATARES -->
+    <section id="view-participantes" class="view-section" aria-labelledby="heading-participantes">
+      <div class="view-header">
+        <div>
+          <h2 id="heading-participantes">Base de Participantes y Avatares</h2>
+          <p class="muted-text">Registro centralizado por <span class="label-group-singular">curso</span> con avatar predefinido o iniciales, rol y estado.</p>
+        </div>
+        <div class="filter-bar no-print">
+          <select id="participantGroupFilter" class="select-input" aria-label="Filtrar participantes por grupo">
+            <option value="ALL">Todos los grupos</option>
+          </select>
+          <input id="participantSearchInput" type="search" class="text-input" placeholder="Buscar nombre o rol..." aria-label="Buscar participante" />
+        </div>
+      </div>
+
+      <div class="split-grid">
+        <!-- Alta individual con selector de avatar -->
+        <div class="card">
+          <div class="card-header">
+            <h3>Registrar Participante</h3>
+            <span class="badge-soft">Avatar + Identidad</span>
+          </div>
+          <form id="participantForm" class="stack-form">
+            <div class="form-row">
+              <div class="form-group">
+                <label for="pName">Nombre visible (o Nombre + Inicial)</label>
+                <input id="pName" type="text" class="text-input" placeholder="Ej. Camila R. o Mateo Quispe" required />
+              </div>
+              <div class="form-group">
+                <label for="pGroup"><span class="label-group-singular">Curso</span> / Grupo</label>
+                <select id="pGroup" class="select-input" required></select>
+              </div>
+            </div>
+
+            <div class="form-row">
+              <div class="form-group">
+                <label for="pRole">Rol</label>
+                <select id="pRole" class="select-input">
+                  <option value="Jugador">Jugador / Participante</option>
+                  <option value="Capitán">Capitán / Delegado</option>
+                  <option value="Reserva">Suplente / Reserva</option>
+                  <option value="Apoyo">Barra / Apoyo</option>
+                </select>
+              </div>
+              <div class="form-group">
+                <label for="pStatus">Estado</label>
+                <select id="pStatus" class="select-input">
+                  <option value="activo">Activo</option>
+                  <option value="suspendido">Suspendido</option>
+                  <option value="eliminado">Retirado / Eliminado</option>
+                </select>
+              </div>
+            </div>
+
+            <div class="form-group">
+              <label>Elegir Avatar (o usar iniciales automáticas)</label>
+              <div id="avatarPicker" class="avatar-picker" role="radiogroup" aria-label="Selector de avatar"></div>
+            </div>
+
+            <div class="form-group">
+              <label for="pAvatarUrl">URL de imagen de avatar (opcional)</label>
+              <input id="pAvatarUrl" type="url" class="text-input" placeholder="https://... (si queda vacío usa el preset o iniciales)" />
+            </div>
+
+            <button type="submit" class="btn btn-primary">Guardar Participante</button>
+          </form>
+        </div>
+
+        <!-- Carga masiva rápida -->
+        <div class="card">
+          <div class="card-header">
+            <h3>Carga Masiva Rápida (Pegar o CSV)</h3>
+            <span class="badge-soft">Ahorra tiempo docente</span>
+          </div>
+          <p class="muted-text small-copy">
+            Formato por línea: <code>Nombre Visible, Grupo, Rol, PresetAvatar</code> (los últimos campos son opcionales).
+          </p>
+          <form id="bulkImportForm" class="stack-form">
+            <textarea id="bulkImportText" rows="7" class="textarea-input" placeholder="Valentina M., 3ro A, Capitán, star&#10;Diego T., 3ro A, Jugador, bolt&#10;Sofía L., 3ro B, Jugador, leaf"></textarea>
+            <div class="action-row">
+              <button type="submit" class="btn btn-secondary">Importar Lista</button>
+              <button id="btnFillSampleBulk" type="button" class="btn btn-ghost btn-sm">Cargar ejemplo</button>
+            </div>
+          </form>
+        </div>
+      </div>
+
+      <div class="card mt-16">
+        <div class="card-header">
+          <h3>Directorio de Participantes (<span id="participantsCount">0</span>)</h3>
+        </div>
+        <div id="participantsGrid" class="participants-grid"></div>
+      </div>
+    </section>
+
+    <!-- VISTA 4: AJUSTES, PRIVACIDAD Y DEMO -->
+    <section id="view-configuracion" class="view-section" aria-labelledby="heading-configuracion">
+      <div class="view-header">
+        <div>
+          <h2 id="heading-configuracion">Configuración Regional, Privacidad y Demo</h2>
+          <p class="muted-text">Ajustes pensados para instituciones educativas públicas de Latinoamérica.</p>
+        </div>
+      </div>
+
+      <div class="split-grid">
+        <div class="card">
+          <div class="card-header">
+            <h3>Identidad Regional y Privacidad</h3>
+          </div>
+          <form id="settingsForm" class="stack-form">
+            <div class="form-group">
+              <label for="settingSchoolName">Nombre de la Institución Educativa</label>
+              <input id="settingSchoolName" type="text" class="text-input" placeholder="Ej. I.E. Pública Simón Bolívar" />
+            </div>
+            <div class="form-group">
+              <label for="settingPrivacyMode">Modo de visualización de nombres en tablero público</label>
+              <select id="settingPrivacyMode" class="select-input">
+                <option value="visible">Nombre registrado tal cual</option>
+                <option value="initials_surname">Nombre + inicial de apellido (recomendado en público)</option>
+              </select>
+            </div>
+            <button type="submit" class="btn btn-primary btn-sm">Guardar Ajustes</button>
+          </form>
+        </div>
+
+        <div class="card">
+          <div class="card-header">
+            <h3>Datos de Demostración y Reinicio</h3>
+          </div>
+          <p class="muted-text small-copy">
+            Ideal para presentar la propuesta a directivos, coordinadores o docentes embajadores en pocos minutos.
+          </p>
+          <div class="stack-buttons">
+            <button id="btnLoadDemo" type="button" class="btn btn-secondary">Cargar / Restaurar Demo Intercursos</button>
+            <button id="btnResetAll" type="button" class="btn btn-danger-outline">Borrar datos locales del navegador</button>
+          </div>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <footer class="app-footer no-print">
+    <span>AstroAula Intercursos · Arquitectura limpia offline-first para escuelas públicas de Latinoamérica</span>
+    <span id="footerSchoolName"></span>
+  </footer>
+
+  <script src="js/storage.js"></script>
+  <script src="js/intercursos.js"></script>
+  <script src="js/export.js"></script>
+  <script src="js/scratchpad.js"></script>
+  <script src="js/app.js"></script>
+</body>
+</html>
