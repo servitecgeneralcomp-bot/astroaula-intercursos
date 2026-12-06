@@ -96,6 +96,17 @@
   color: var(--muted);
 }
 
+.pool-pill {
+  display: inline-block;
+  margin-left: 0.35rem;
+  padding: 0.08rem 0.45rem;
+  border-radius: 999px;
+  font-size: 0.72rem;
+  font-weight: 700;
+  background: #e0f2fe;
+  color: #075985;
+}
+
 .standing-points {
   text-align: right;
   font-weight: 800;

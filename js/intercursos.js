@@ -33,6 +33,7 @@
     const groups = initialGroups.map((gName, idx) => ({
       id: uid('grp'),
       name: gName.trim(),
+      pool: idx < Math.ceil(initialGroups.length / 2) ? 'Serie A' : 'Serie B',
       color: palette[idx % palette.length],
       bonusPoints: 0,
       fairPlayNote: 'Participación registrada'
@@ -58,10 +59,11 @@
     return tournament;
   }
 
-  function addGroup(tournament, state, { name, color }) {
+  function addGroup(tournament, state, { name, pool, color }) {
     const group = {
       id: uid('grp'),
       name: name.trim(),
+      pool: (pool || 'General').trim() || 'General',
       color: color || '#2563eb',
       bonusPoints: 0,
       fairPlayNote: 'Nuevo grupo incorporado'
@@ -106,7 +108,7 @@
       const groupHint = (cols[1] || '').toLowerCase();
       let matchedGroup = tournament.groups.find((g) => g.name.toLowerCase() === groupHint);
       if (!matchedGroup && groupHint) {
-        matchedGroup = addGroup(tournament, state, { name: cols[1], color: '#0d9488' });
+        matchedGroup = addGroup(tournament, state, { name: cols[1], pool: 'General', color: '#0d9488' });
       }
       if (!matchedGroup && tournament.groups.length > 0) {
         matchedGroup = tournament.groups[0];
@@ -207,6 +209,7 @@
       table.set(g.id, {
         groupId: g.id,
         name: g.name,
+        pool: g.pool || 'General',
         color: g.color,
         points: Number(g.bonusPoints) || 0,
         wins: 0,

@@ -277,12 +277,18 @@ body {
 
 .inline-form {
   display: flex;
+  flex-wrap: wrap;
   gap: 0.5rem;
   align-items: center;
 }
 
 .inline-form .text-input {
   flex: 1;
+  min-width: 140px;
+}
+
+.inline-form .pool-input {
+  max-width: 170px;
 }
 
 .form-row {

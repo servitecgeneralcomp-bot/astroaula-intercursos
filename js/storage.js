@@ -1,5 +1,5 @@
 (() => {
-  const STORAGE_KEY = 'astroaula_intercursos_state_v2';
+  const STORAGE_KEY = 'astroaula_intercursos_state_v3';
 
   const AVATAR_PRESETS = [
     { id: 'initials', label: 'Iniciales', symbol: 'AB', color: '#1e3a5f' },
@@ -28,10 +28,10 @@
           status: 'Activo',
           rules: { win: 3, draw: 1, loss: 1 },
           groups: [
-            { id: 'g-3a', name: '3er Grado A', color: '#2563eb', bonusPoints: 2, fairPlayNote: 'Excelente barra y orden en gradería' },
-            { id: 'g-3b', name: '3er Grado B', color: '#0d9488', bonusPoints: 1, fairPlayNote: 'Alta participación en ajedrez y ortografía' },
-            { id: 'g-4a', name: '4to Grado A', color: '#d97706', bonusPoints: 3, fairPlayNote: 'Puntualidad y juego limpio ejemplar' },
-            { id: 'g-4b', name: '4to Grado B', color: '#7c3aed', bonusPoints: 1, fairPlayNote: 'Gran espíritu de equipo en relevos' }
+            { id: 'g-3a', name: '3er Grado A', pool: 'Serie A', color: '#2563eb', bonusPoints: 2, fairPlayNote: 'Excelente barra y orden en gradería' },
+            { id: 'g-3b', name: '3er Grado B', pool: 'Serie A', color: '#0d9488', bonusPoints: 1, fairPlayNote: 'Alta participación en ajedrez y ortografía' },
+            { id: 'g-4a', name: '4to Grado A', pool: 'Serie B', color: '#d97706', bonusPoints: 3, fairPlayNote: 'Puntualidad y juego limpio ejemplar' },
+            { id: 'g-4b', name: '4to Grado B', pool: 'Serie B', color: '#7c3aed', bonusPoints: 1, fairPlayNote: 'Gran espíritu de equipo en relevos' }
           ],
           participants: [
             { id: 'p-1', groupId: 'g-3a', displayName: 'Camila Rojas', role: 'Capitán', status: 'activo', avatarPreset: 'star', avatarUrl: '', pointsContributed: 6 },
@@ -111,6 +111,11 @@
       }
       parsed.tournaments.forEach((t) => {
         if (!Array.isArray(t.brackets)) t.brackets = [];
+        if (Array.isArray(t.groups)) {
+          t.groups.forEach((g) => {
+            if (typeof g.pool !== 'string') g.pool = 'General';
+          });
+        }
       });
       return parsed;
     } catch (err) {

@@ -4,8 +4,8 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <meta name="theme-color" content="#1e3a5f" />
-  <meta name="description" content="AstroAula Intercursos v2: competencias escolares, llaves de eliminación directa, base de participantes con avatares y modo sin conexión para instituciones públicas en Latinoamérica." />
-  <title>AstroAula Intercursos</title>
+  <meta name="description" content="AstroAula Intercursos v3: competencias escolares, llaves de eliminación directa, fase de grupos/lotes, base de participantes con avatares y modo sin conexión para instituciones públicas en Latinoamérica." />
+  <title>AstroAula Intercursos v3</title>
   <link rel="manifest" href="manifest.json" />
   <link rel="stylesheet" href="css/styles.css" />
   <link rel="stylesheet" href="css/intercursos.css" />
@@ -123,7 +123,8 @@
           <p class="muted-text">Crea disciplinas, configura reglas de puntaje, registra encuentros o puntos directos y exporta actas.</p>
         </div>
         <div class="action-row no-print">
-          <button id="btnExportCsv" type="button" class="btn btn-secondary btn-sm">Exportar CSV</button>
+          <button id="btnExportCsv" type="button" class="btn btn-secondary btn-sm">Exportar Posiciones CSV</button>
+          <button id="btnExportParticipantsCsv" type="button" class="btn btn-secondary btn-sm">Exportar Participantes CSV</button>
           <button id="btnExportJson" type="button" class="btn btn-secondary btn-sm">Respaldo JSON</button>
         </div>
       </div>
@@ -214,10 +215,13 @@
             <div class="card-header">
               <h3>Agregar <span class="label-group-singular">Curso</span> / Grupo</h3>
             </div>
-            <form id="addGroupForm" class="inline-form">
-              <input id="newGroupName" type="text" class="text-input" placeholder="Ej. 4to Grado B o 2do Año A" required />
-              <input id="newGroupColor" type="color" class="color-input" value="#2563eb" title="Color distintivo del grupo" />
-              <button type="submit" class="btn btn-primary btn-sm">Agregar</button>
+            <form id="addGroupForm" class="stack-form">
+              <div class="inline-form">
+                <input id="newGroupName" type="text" class="text-input" placeholder="Ej. 4to Grado B o 2do Año A" required />
+                <input id="newGroupPool" type="text" class="text-input pool-input" placeholder="Serie / Lote (Ej. Serie A)" />
+                <input id="newGroupColor" type="color" class="color-input" value="#2563eb" title="Color distintivo del grupo" />
+                <button type="submit" class="btn btn-primary btn-sm">Agregar</button>
+              </div>
             </form>
           </div>
         </div>
@@ -415,7 +419,7 @@
   </main>
 
   <footer class="app-footer no-print">
-    <span>AstroAula Intercursos · Arquitectura limpia offline-first para escuelas públicas de Latinoamérica</span>
+    <span>AstroAula Intercursos v3 · Arquitectura limpia offline-first para escuelas públicas de Latinoamérica</span>
     <span id="footerSchoolName"></span>
   </footer>
 

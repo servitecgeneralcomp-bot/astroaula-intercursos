@@ -43,8 +43,10 @@
     ruleLoss: document.getElementById('ruleLoss'),
     addGroupForm: document.getElementById('addGroupForm'),
     newGroupName: document.getElementById('newGroupName'),
+    newGroupPool: document.getElementById('newGroupPool'),
     newGroupColor: document.getElementById('newGroupColor'),
     btnExportCsv: document.getElementById('btnExportCsv'),
+    btnExportParticipantsCsv: document.getElementById('btnExportParticipantsCsv'),
     btnExportJson: document.getElementById('btnExportJson'),
     participantGroupFilter: document.getElementById('participantGroupFilter'),
     participantSearchInput: document.getElementById('participantSearchInput'),
@@ -170,7 +172,7 @@
 
   function populateGroupSelects(tournament) {
     const optionsHtml = tournament.groups
-      .map((g) => `<option value="${g.id}">${g.name}</option>`)
+      .map((g) => `<option value="${g.id}">${g.name}${g.pool ? ` (${g.pool})` : ''}</option>`)
       .join('');
 
     els.matchGroupA.innerHTML = optionsHtml;
@@ -224,7 +226,7 @@
 
     const q = (els.publicSearchInput.value || '').trim().toLowerCase();
     const filteredStandings = q
-      ? standings.filter((row) => row.name.toLowerCase().includes(q))
+      ? standings.filter((row) => row.name.toLowerCase().includes(q) || (row.pool || '').toLowerCase().includes(q))
       : standings;
 
     els.standingsContainer.innerHTML = filteredStandings.length
@@ -237,7 +239,10 @@
                   <span class="rank-num ${rankClass}">${idx + 1}</span>
                   <span class="group-swatch" style="background:${row.color}"></span>
                   <div>
-                    <div class="standing-title">${row.name}</div>
+                    <div class="standing-title">
+                      ${row.name}
+                      <span class="pool-pill">${row.pool || 'General'}</span>
+                    </div>
                     <div class="standing-sub">${row.played} pruebas · ${row.wins} ganados · ${row.draws} empates</div>
                   </div>
                 </div>
@@ -515,9 +520,11 @@
     const tournament = window.AstroIntercursos.getActiveTournament(state);
     window.AstroIntercursos.addGroup(tournament, state, {
       name: els.newGroupName.value,
+      pool: els.newGroupPool.value,
       color: els.newGroupColor.value
     });
     els.newGroupName.value = '';
+    els.newGroupPool.value = '';
     renderAll();
   });
 
@@ -613,6 +620,9 @@
   // Exportar e imprimir
   els.btnExportCsv.addEventListener('click', () => {
     window.AstroExport.exportStandingsCsv(window.AstroIntercursos.getActiveTournament(state));
+  });
+  els.btnExportParticipantsCsv.addEventListener('click', () => {
+    window.AstroExport.exportParticipantsCsv(window.AstroIntercursos.getActiveTournament(state));
   });
   els.btnExportJson.addEventListener('click', () => {
     window.AstroExport.exportStateJson(state);
