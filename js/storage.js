@@ -97,6 +97,14 @@
                 }
               ]
             }
+          ],
+          grades: [
+            { id: 'nota-1', participantId: 'p-1', subject: 'Ortografía', score: 18, scale: 20, note: 'Dictado de la jornada', createdAt: '2026-12-05T11:00:00.000Z' },
+            { id: 'nota-2', participantId: 'p-4', subject: 'Ortografía', score: 16, scale: 20, note: '', createdAt: '2026-12-05T11:05:00.000Z' }
+          ],
+          messages: [
+            { id: 'msg-1', body: 'La final de fútbol sala es a las 10:00 en la cancha principal.', visibility: 'tablero', createdAt: '2026-12-05T08:00:00.000Z' },
+            { id: 'msg-2', body: 'Confirmar planillas de capitanes antes de las semifinales.', visibility: 'mesa', createdAt: '2026-12-05T08:10:00.000Z' }
           ]
         }
       ]
@@ -119,21 +127,54 @@
     }
   }
 
+  function createEmptyState() {
+    const tId = 'torneo-' + Date.now().toString(36);
+    return {
+      settings: {
+        schoolName: '',
+        privacyMode: 'initials_surname'
+      },
+      activeTournamentId: tId,
+      syncQueue: [],
+      tournaments: [
+        {
+          id: tId,
+          name: 'Intercurso escolar',
+          groupLabelSingular: 'Grado y Sección',
+          groupLabelPlural: 'Grados y Secciones',
+          status: 'Activo',
+          rules: { win: 3, draw: 1, loss: 1 },
+          groups: [],
+          participants: [],
+          matches: [],
+          brackets: [],
+          grades: [],
+          messages: []
+        }
+      ]
+    };
+  }
+
   function loadState() {
     try {
       const raw = localStorage.getItem(STORAGE_KEY);
       if (!raw) {
-        const initial = createDemoState();
+        const initial = createEmptyState();
         saveState(initial);
         return initial;
       }
       const parsed = JSON.parse(raw);
       if (!parsed || !Array.isArray(parsed.tournaments) || parsed.tournaments.length === 0) {
-        return createDemoState();
+        const initial = createEmptyState();
+        saveState(initial);
+        return initial;
       }
+      parsed.syncQueue = [];
       parsed.tournaments.forEach((t) => {
         if (!Array.isArray(t.brackets)) t.brackets = [];
         t.brackets.forEach(normalizeBracket);
+        if (!Array.isArray(t.grades)) t.grades = [];
+        if (!Array.isArray(t.messages)) t.messages = [];
         if (Array.isArray(t.groups)) {
           t.groups.forEach((g) => {
             if (typeof g.pool !== 'string' || !g.pool.trim()) g.pool = 'General';
@@ -143,7 +184,9 @@
       return parsed;
     } catch (err) {
       console.error('Error leyendo almacenamiento local:', err);
-      return createDemoState();
+      const initial = createEmptyState();
+      saveState(initial);
+      return initial;
     }
   }
 
@@ -155,16 +198,8 @@
     }
   }
 
-  function enqueueSync(state, actionType, payload) {
-    const entry = {
-      id: 'sync-' + Date.now() + '-' + Math.random().toString(36).slice(2, 7),
-      actionType,
-      payload,
-      timestamp: new Date().toISOString()
-    };
-    state.syncQueue.push(entry);
-    saveState(state);
-    return entry;
+  function enqueueSync() {
+    return null;
   }
 
   function flushSyncQueue(state) {
@@ -181,13 +216,15 @@
   }
 
   function resetAllState() {
-    localStorage.removeItem(STORAGE_KEY);
-    return createDemoState();
+    const initial = createEmptyState();
+    saveState(initial);
+    return initial;
   }
 
   window.AstroStorage = {
     AVATAR_PRESETS,
     createDemoState,
+    createEmptyState,
     loadState,
     saveState,
     enqueueSync,

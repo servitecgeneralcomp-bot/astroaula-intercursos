@@ -1,6 +1,6 @@
 # AstroAula Intercursos (v4)
 
-Versión modular completa de **AstroAula Intercursos** con **llaves multi-ronda de eliminación directa**, **vista agrupada y filtrado por Serie/Lote**, **gestión directa de participantes con avatares** y **operación offline-first**.
+AstroAula, un software de **ServiTecGeneralComp**: versión modular con **llaves multi-ronda de eliminación directa**, **vista agrupada y filtrado por Serie/Lote**, **gestión directa de participantes con avatares** y **operación offline-first**.
 
 ## Novedades en la v4
 

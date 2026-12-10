@@ -405,19 +405,19 @@
 
 .qr-matrix {
   display: grid;
-  grid-template-columns: repeat(7, 14px);
-  gap: 2px;
-  padding: 8px;
+  gap: 0;
+  padding: 0;
   background: #ffffff;
   border: 1px solid var(--border);
   border-radius: 8px;
+  width: max-content;
+  line-height: 0;
 }
 
 .qr-cell {
-  width: 14px;
-  height: 14px;
-  border-radius: 2px;
-  background: #f1f5f9;
+  width: 5px;
+  height: 5px;
+  background: #ffffff;
 }
 
 .qr-cell.dark {
@@ -432,4 +432,37 @@
   background: var(--surface-alt);
   padding: 0.35rem 0.5rem;
   border-radius: 6px;
+}
+
+.notice-list {
+  display: flex;
+  flex-direction: column;
+  gap: 0.65rem;
+}
+
+.notice-item,
+.grade-item {
+  border: 1px solid var(--border);
+  border-radius: 10px;
+  padding: 0.75rem 0.85rem;
+  background: #ffffff;
+}
+
+.notice-item.tablero {
+  border-left: 4px solid var(--accent);
+}
+
+.notice-item.mesa {
+  border-left: 4px solid #d97706;
+}
+
+.notice-meta,
+.grade-meta {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  gap: 0.4rem;
+  margin-top: 0.45rem;
+  color: var(--muted);
+  font-size: 0.82rem;
 }

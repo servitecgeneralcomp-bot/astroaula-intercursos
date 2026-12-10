@@ -4,11 +4,12 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <meta name="theme-color" content="#1e3a5f" />
-  <meta name="description" content="AstroAula Intercursos v4: competencias escolares, llaves multi-ronda, vista agrupada por serie/lote, gestión directa de participantes con avatares y modo sin conexión." />
+  <meta name="description" content="AstroAula Intercursos v4, un software de ServiTecGeneralComp: competencias escolares, llaves multi-ronda, vista agrupada por serie/lote, gestión directa de participantes con avatares y modo sin conexión." />
   <title>AstroAula Intercursos v4</title>
   <link rel="manifest" href="manifest.json" />
   <link rel="stylesheet" href="css/styles.css" />
   <link rel="stylesheet" href="css/intercursos.css" />
+  <link rel="stylesheet" href="css/docs.css" />
 </head>
 <body>
   <header class="app-header no-print">
@@ -21,14 +22,11 @@
     </div>
 
     <div class="status-controls">
+      <a class="btn btn-secondary btn-sm" href="portada.html">Presentación</a>
       <span id="connectionStatus" class="status-pill status-online" role="status" aria-live="polite">
         <span class="status-dot"></span>
-        <span id="connectionText">En línea</span>
+        <span id="connectionText">Datos en este equipo</span>
       </span>
-      <span id="syncQueueBadge" class="queue-pill" title="Cambios pendientes de sincronización">
-        Pendientes: <strong id="syncQueueCount">0</strong>
-      </span>
-      <button id="btnSyncNow" type="button" class="btn btn-secondary btn-sm">Sincronizar</button>
     </div>
   </header>
 
@@ -37,6 +35,8 @@
     <button type="button" class="nav-tab" data-view="llaves">Llaves y Eliminatoria</button>
     <button type="button" class="nav-tab" data-view="organizador">Organizador y Resultados</button>
     <button type="button" class="nav-tab" data-view="participantes">Participantes y Avatares</button>
+    <button type="button" class="nav-tab" data-view="calificaciones">Calificaciones</button>
+    <button type="button" class="nav-tab" data-view="mensajes">Mensajes</button>
     <button type="button" class="nav-tab" data-view="configuracion">Ajustes, QR y Demo</button>
   </nav>
 
@@ -44,6 +44,7 @@
     <!-- Banner superior del torneo activo -->
     <section class="tournament-banner" aria-label="Torneo activo">
       <div class="tournament-meta">
+        <strong id="bannerSchoolName" class="banner-school" hidden></strong>
         <label for="tournamentSelect" class="sr-only">Seleccionar torneo</label>
         <select id="tournamentSelect" class="select-input"></select>
         <span id="tournamentStatusTag" class="tag">Activo</span>
@@ -101,6 +102,14 @@
           <span class="badge-soft">Convivencia y participación</span>
         </div>
         <div id="recognitionsContainer" class="recognitions-grid"></div>
+      </div>
+
+      <div id="publicNoticesCard" class="card mt-16" hidden>
+        <div class="card-header">
+          <h3>Avisos</h3>
+          <span class="badge-soft">Se leen en este tablero</span>
+        </div>
+        <div id="publicNotices" class="notice-list"></div>
       </div>
     </section>
 
@@ -187,6 +196,10 @@
                 <input id="matchNotes" name="notes" type="text" class="text-input" placeholder="Ej. Final categoría intermedia" />
               </div>
             </div>
+
+            <p class="muted-text small-copy">
+              Un encuentro suma los puntos de victoria, empate o participación. Si hay ganador, el bono se suma solo a ese grupo; si empatan, se suma a los dos. El puntaje directo no entra tal cual a la tabla: en esa disciplina el mejor resultado recibe los puntos de victoria y el resto, los de participación.
+            </p>
 
             <button type="submit" class="btn btn-primary">Guardar Resultado y Sumar Puntos</button>
           </form>
@@ -361,6 +374,83 @@
       </div>
     </section>
 
+    <section id="view-calificaciones" class="view-section" aria-labelledby="heading-calificaciones">
+      <div class="view-header">
+        <div>
+          <h2 id="heading-calificaciones">Panel de calificaciones</h2>
+          <p class="muted-text">Notas de los participantes. No se suman a la tabla de posiciones del intercurso.</p>
+        </div>
+      </div>
+      <div class="split-grid">
+        <form id="gradeForm" class="card stack-form">
+          <h3>Registrar nota</h3>
+          <div class="form-group">
+            <label for="gradeParticipant">Participante</label>
+            <select id="gradeParticipant" class="select-input" required></select>
+          </div>
+          <div class="form-group">
+            <label for="gradeSubject">Asignatura o prueba</label>
+            <input id="gradeSubject" type="text" class="text-input" placeholder="Ej. Ortografía" required />
+          </div>
+          <div class="form-row">
+            <div class="form-group">
+              <label for="gradeScore">Nota</label>
+              <input id="gradeScore" type="number" min="0" step="0.5" class="text-input" required />
+            </div>
+            <div class="form-group">
+              <label for="gradeScale">Escala</label>
+              <input id="gradeScale" type="number" min="1" step="1" class="text-input" value="20" required />
+            </div>
+          </div>
+          <div class="form-group">
+            <label for="gradeNote">Observación</label>
+            <input id="gradeNote" type="text" class="text-input" placeholder="Opcional" />
+          </div>
+          <p id="gradeFormError" class="muted-text small-copy" hidden>La nota no puede ser mayor que la escala.</p>
+          <button type="submit" class="btn btn-primary">Guardar nota</button>
+        </form>
+        <div class="card">
+          <div class="card-header">
+            <h3>Registro</h3>
+            <span class="badge-soft" id="gradesCount">0 notas</span>
+          </div>
+          <div id="gradesList" class="notice-list"></div>
+        </div>
+      </div>
+    </section>
+
+    <section id="view-mensajes" class="view-section" aria-labelledby="heading-mensajes">
+      <div class="view-header">
+        <div>
+          <h2 id="heading-mensajes">Caja de mensajes</h2>
+          <p class="muted-text">El aviso queda en este equipo. No se envía a un teléfono. Si lo marcas para el tablero, se ve al proyectar o imprimir el acta.</p>
+        </div>
+      </div>
+      <div class="split-grid">
+        <form id="messageForm" class="card stack-form">
+          <h3>Escribir aviso</h3>
+          <div class="form-group">
+            <label for="messageBody">Mensaje</label>
+            <textarea id="messageBody" rows="4" class="textarea-input" placeholder="Ej. La final de ajedrez pasa al aula 12." required></textarea>
+          </div>
+          <div class="form-group">
+            <label for="messageVisibility">Dónde se muestra</label>
+            <select id="messageVisibility" class="select-input">
+              <option value="tablero">Tablero, para quien mire esta pantalla</option>
+              <option value="mesa">Solo mesa de control</option>
+            </select>
+          </div>
+          <button type="submit" class="btn btn-primary">Publicar en este equipo</button>
+        </form>
+        <div class="card">
+          <div class="card-header">
+            <h3>Avisos guardados</h3>
+          </div>
+          <div id="messagesList" class="notice-list"></div>
+        </div>
+      </div>
+    </section>
+
     <!-- VISTA 5: AJUSTES, QR PÚBLICO Y DEMO -->
     <section id="view-configuracion" class="view-section" aria-labelledby="heading-configuracion">
       <div class="view-header">
@@ -387,6 +477,7 @@
                 <option value="initials_surname">Nombre + inicial de apellido (recomendado en público)</option>
               </select>
             </div>
+            <p class="muted-text small-copy">El nombre completo queda en este navegador. Frente a familias conviene la inicial del apellido. <a href="privacidad.html">Política de privacidad</a>.</p>
             <button type="submit" class="btn btn-primary btn-sm">Guardar Ajustes</button>
           </form>
         </div>
@@ -397,7 +488,7 @@
             <span class="badge-soft">Comunidad escolar</span>
           </div>
           <p class="muted-text small-copy">
-            Comparte el enlace de la aplicación o copia/imprime el código QR para que estudiantes y familias revisen posiciones y llaves.
+            El código QR abre esta misma dirección. Escanéalo o copia el enlace para que estudiantes y familias vean el tablero en este equipo.
           </p>
           <div class="qr-box mt-16">
             <div id="qrMatrixContainer" class="qr-matrix" aria-label="Código QR de acceso rápido"></div>
@@ -418,7 +509,7 @@
           <h3>Datos de Demostración y Reinicio</h3>
         </div>
         <p class="muted-text small-copy">
-          Ideal para presentar la propuesta a directivos, coordinadores o docentes embajadores en pocos minutos.
+          El primer ingreso empieza vacío. La demo, con nombres de ejemplo, solo aparece si la cargas aquí. Borrar datos deja un intercurso nuevo.
         </p>
         <div class="stack-buttons">
           <button id="btnLoadDemo" type="button" class="btn btn-secondary">Cargar / Restaurar Demo Intercursos</button>
@@ -429,13 +520,15 @@
   </main>
 
   <footer class="app-footer no-print">
-    <span>AstroAula Intercursos v4 · Arquitectura limpia offline-first para escuelas públicas de Latinoamérica</span>
+    <span><a href="portada.html">Presentación</a> · <a href="manual.html">Manual de uso</a> · <a href="privacidad.html">Privacidad</a></span>
+    <span>AstroAula, un software de ServiTecGeneralComp</span>
     <span id="footerSchoolName"></span>
   </footer>
 
   <script src="js/storage.js"></script>
   <script src="js/intercursos.js"></script>
   <script src="js/export.js"></script>
+  <script src="js/qr.js"></script>
   <script src="js/scratchpad.js"></script>
   <script src="js/app.js"></script>
 </body>

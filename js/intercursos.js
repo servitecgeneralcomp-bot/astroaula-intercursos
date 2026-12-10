@@ -49,7 +49,9 @@
       groups,
       participants: [],
       matches: [],
-      brackets: []
+      brackets: [],
+      grades: [],
+      messages: []
     };
 
     state.tournaments.push(tournament);
@@ -238,20 +240,58 @@
     return bracket;
   }
 
+  function upsertBracketMatch(tournament, state, slot, payload) {
+    const existing = slot.matchId
+      ? (tournament.matches || []).find((m) => m.id === slot.matchId)
+      : null;
+
+    if (existing) {
+      existing.discipline = payload.discipline;
+      existing.format = 'duelo';
+      existing.groupAId = payload.groupAId;
+      existing.groupBId = payload.groupBId;
+      existing.scoreA = 1;
+      existing.scoreB = 0;
+      existing.notes = payload.notes;
+      window.AstroStorage.enqueueSync(state, 'UPDATE_BRACKET_MATCH', {
+        tournamentId: tournament.id,
+        matchId: existing.id
+      });
+      window.AstroStorage.saveState(state);
+      return existing;
+    }
+
+    const match = recordMatch(tournament, state, payload);
+    slot.matchId = match.id;
+    window.AstroStorage.saveState(state);
+    return match;
+  }
+
   function setBracketWinner(tournament, state, bracketId, roundNumber, slotId, winnerGroupId) {
     const bracket = (tournament.brackets || []).find((b) => b.id === bracketId);
     if (!bracket) return;
     const round = (bracket.rounds || []).find((r) => r.roundNumber === Number(roundNumber));
     if (!round) return;
     const slot = round.pairs.find((s) => s.id === slotId);
-    if (!slot) return;
+    if (!slot || !winnerGroupId) return;
+    if (winnerGroupId !== slot.groupAId && winnerGroupId !== slot.groupBId) return;
+    if (slot.winnerId === winnerGroupId && slot.matchId) return;
 
-    slot.winnerId = winnerGroupId;
     const loserGroupId = slot.groupAId === winnerGroupId ? slot.groupBId : slot.groupAId;
+    slot.winnerId = winnerGroupId;
 
-    recordMatch(tournament, state, {
+    if (!loserGroupId) {
+      if (slot.matchId) {
+        tournament.matches = tournament.matches.filter((m) => m.id !== slot.matchId);
+        slot.matchId = null;
+      }
+      window.AstroStorage.saveState(state);
+      return;
+    }
+
+    upsertBracketMatch(tournament, state, slot, {
       discipline: `${bracket.discipline} (${round.label})`,
-      format: loserGroupId ? 'duelo' : 'puntaje_directo',
+      format: 'duelo',
       groupAId: winnerGroupId,
       groupBId: loserGroupId,
       scoreA: 1,
@@ -291,6 +331,62 @@
     return nextRound;
   }
 
+  function addGrade(tournament, state, payload) {
+    const scale = Number(payload.scale);
+    const score = Number(payload.score);
+    const subject = String(payload.subject || '').trim();
+    if (!payload.participantId || !subject || !Number.isFinite(scale) || scale <= 0) return null;
+    if (!Number.isFinite(score) || score < 0 || score > scale) return null;
+    const participant = (tournament.participants || []).find((p) => p.id === payload.participantId);
+    if (!participant) return null;
+
+    const grade = {
+      id: uid('nota'),
+      participantId: participant.id,
+      subject,
+      score,
+      scale,
+      note: String(payload.note || '').trim(),
+      createdAt: new Date().toISOString()
+    };
+    if (!Array.isArray(tournament.grades)) tournament.grades = [];
+    tournament.grades.unshift(grade);
+    window.AstroStorage.saveState(state);
+    return grade;
+  }
+
+  function deleteGrade(tournament, state, gradeId) {
+    const before = (tournament.grades || []).length;
+    tournament.grades = (tournament.grades || []).filter((item) => item.id !== gradeId);
+    if (tournament.grades.length === before) return false;
+    window.AstroStorage.saveState(state);
+    return true;
+  }
+
+  function addMessage(tournament, state, payload) {
+    const body = String(payload.body || '').trim();
+    if (!body) return null;
+    const visibility = payload.visibility === 'mesa' ? 'mesa' : 'tablero';
+    const message = {
+      id: uid('msg'),
+      body,
+      visibility,
+      createdAt: new Date().toISOString()
+    };
+    if (!Array.isArray(tournament.messages)) tournament.messages = [];
+    tournament.messages.unshift(message);
+    window.AstroStorage.saveState(state);
+    return message;
+  }
+
+  function deleteMessage(tournament, state, messageId) {
+    const before = (tournament.messages || []).length;
+    tournament.messages = (tournament.messages || []).filter((item) => item.id !== messageId);
+    if (tournament.messages.length === before) return false;
+    window.AstroStorage.saveState(state);
+    return true;
+  }
+
   function computeStandings(tournament) {
     const { win = 3, draw = 1, loss = 1 } = tournament.rules || {};
     const table = new Map();
@@ -310,23 +406,26 @@
       });
     });
 
+    const directByDiscipline = new Map();
+
     tournament.matches.forEach((m) => {
       const a = table.get(m.groupAId);
       if (!a) return;
 
       if (m.format === 'puntaje_directo') {
-        a.points += Number(m.scoreA) + Number(m.fairPlayBonus || 0);
-        a.played += 1;
-        a.wins += 1;
+        const key = m.discipline || 'Prueba';
+        if (!directByDiscipline.has(key)) directByDiscipline.set(key, []);
+        directByDiscipline.get(key).push(m);
         return;
       }
 
       const b = table.get(m.groupBId);
+      const bonus = Number(m.fairPlayBonus) || 0;
       a.played += 1;
       if (b) b.played += 1;
 
       if (m.scoreA > m.scoreB) {
-        a.points += win + Number(m.fairPlayBonus || 0);
+        a.points += win + bonus;
         a.wins += 1;
         if (b) {
           b.points += loss;
@@ -334,19 +433,54 @@
         }
       } else if (m.scoreB > m.scoreA) {
         if (b) {
-          b.points += win + Number(m.fairPlayBonus || 0);
+          b.points += win + bonus;
           b.wins += 1;
         }
         a.points += loss;
         a.losses += 1;
       } else {
-        a.points += draw + Number(m.fairPlayBonus || 0);
+        a.points += draw + bonus;
         a.draws += 1;
         if (b) {
-          b.points += draw;
+          b.points += draw + bonus;
           b.draws += 1;
         }
       }
+    });
+
+    directByDiscipline.forEach((matches) => {
+      const bestScore = new Map();
+      matches.forEach((m) => {
+        const row = table.get(m.groupAId);
+        if (!row) return;
+        row.played += 1;
+        row.points += Number(m.fairPlayBonus) || 0;
+        const score = Number(m.scoreA) || 0;
+        const previous = bestScore.get(m.groupAId);
+        if (previous === undefined || score > previous) bestScore.set(m.groupAId, score);
+      });
+
+      const entries = Array.from(bestScore.entries());
+      if (!entries.length) return;
+      const top = Math.max(...entries.map(([, score]) => score));
+      const leaders = entries.filter(([, score]) => score === top);
+
+      entries.forEach(([groupId, score]) => {
+        const row = table.get(groupId);
+        if (!row) return;
+        if (score !== top) {
+          row.points += loss;
+          row.losses += 1;
+          return;
+        }
+        if (leaders.length === 1) {
+          row.points += win;
+          row.wins += 1;
+        } else {
+          row.points += draw;
+          row.draws += 1;
+        }
+      });
     });
 
     return Array.from(table.values()).sort((x, y) => {
@@ -370,6 +504,10 @@
     generateBracket,
     setBracketWinner,
     advanceBracketRound,
+    addGrade,
+    deleteGrade,
+    addMessage,
+    deleteMessage,
     computeStandings
   };
 })();

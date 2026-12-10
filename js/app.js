@@ -6,8 +6,6 @@
   const els = {
     connectionStatus: document.getElementById('connectionStatus'),
     connectionText: document.getElementById('connectionText'),
-    syncQueueCount: document.getElementById('syncQueueCount'),
-    btnSyncNow: document.getElementById('btnSyncNow'),
     navTabs: Array.from(document.querySelectorAll('.nav-tab')),
     viewSections: Array.from(document.querySelectorAll('.view-section')),
     tournamentSelect: document.getElementById('tournamentSelect'),
@@ -79,7 +77,23 @@
     copyFeedback: document.getElementById('copyFeedback'),
     btnLoadDemo: document.getElementById('btnLoadDemo'),
     btnResetAll: document.getElementById('btnResetAll'),
-    footerSchoolName: document.getElementById('footerSchoolName')
+    footerSchoolName: document.getElementById('footerSchoolName'),
+    bannerSchoolName: document.getElementById('bannerSchoolName'),
+    publicNoticesCard: document.getElementById('publicNoticesCard'),
+    publicNotices: document.getElementById('publicNotices'),
+    gradeForm: document.getElementById('gradeForm'),
+    gradeParticipant: document.getElementById('gradeParticipant'),
+    gradeSubject: document.getElementById('gradeSubject'),
+    gradeScore: document.getElementById('gradeScore'),
+    gradeScale: document.getElementById('gradeScale'),
+    gradeNote: document.getElementById('gradeNote'),
+    gradeFormError: document.getElementById('gradeFormError'),
+    gradesCount: document.getElementById('gradesCount'),
+    gradesList: document.getElementById('gradesList'),
+    messageForm: document.getElementById('messageForm'),
+    messageBody: document.getElementById('messageBody'),
+    messageVisibility: document.getElementById('messageVisibility'),
+    messagesList: document.getElementById('messagesList')
   };
 
   function getGroupById(tournament, groupId) {
@@ -91,25 +105,48 @@
     return g ? g.name : 'Grupo';
   }
 
+  function escapeHtml(value) {
+    return String(value ?? '')
+      .replace(/&/g, '&amp;')
+      .replace(/</g, '&lt;')
+      .replace(/>/g, '&gt;')
+      .replace(/"/g, '&quot;')
+      .replace(/'/g, '&#39;');
+  }
+
+  function safeColor(color) {
+    return /^#[0-9a-fA-F]{6}$/.test(color || '') ? color : '#2563eb';
+  }
+
+  function safeAvatarUrl(url) {
+    const value = String(url || '').trim();
+    return /^https:\/\/[^\s"'<>]+$/i.test(value) ? value : '';
+  }
+
+  function safeStatus(status) {
+    return ['activo', 'suspendido', 'eliminado'].includes(status) ? status : 'activo';
+  }
+
   function renderAvatarBadge(participantOrPreset, fallbackName = '') {
     const presets = window.AstroStorage.AVATAR_PRESETS;
     const presetId = typeof participantOrPreset === 'string'
       ? participantOrPreset
       : (participantOrPreset.avatarPreset || 'initials');
-    const avatarUrl = typeof participantOrPreset === 'object' ? (participantOrPreset.avatarUrl || '') : '';
+    const avatarUrl = typeof participantOrPreset === 'object' ? safeAvatarUrl(participantOrPreset.avatarUrl) : '';
     const displayName = typeof participantOrPreset === 'object' ? participantOrPreset.displayName : fallbackName;
 
     const preset = presets.find((p) => p.id === presetId) || presets[0];
+    const safeName = escapeHtml(displayName || 'Participante');
 
     if (avatarUrl) {
-      return `<span class="avatar-badge" style="background:${preset.color}"><img src="${avatarUrl}" alt="${displayName}" onerror="this.remove();" /></span>`;
+      return `<span class="avatar-badge" style="background:${safeColor(preset.color)}"><img src="${escapeHtml(avatarUrl)}" alt="${safeName}" onerror="this.remove();" /></span>`;
     }
 
     const content = presetId === 'initials'
-      ? window.AstroIntercursos.getInitials(displayName || preset.symbol)
-      : preset.symbol;
+      ? escapeHtml(window.AstroIntercursos.getInitials(displayName || preset.symbol))
+      : escapeHtml(preset.symbol);
 
-    return `<span class="avatar-badge" style="background:${preset.color}">${content}</span>`;
+    return `<span class="avatar-badge" style="background:${safeColor(preset.color)}">${content}</span>`;
   }
 
   function renderAvatarPicker() {
@@ -165,27 +202,28 @@
   function renderQrVisual() {
     const shareUrl = window.location.href;
     els.shareUrlText.textContent = shareUrl;
-    let hash = 0;
-    for (let i = 0; i < shareUrl.length; i += 1) {
-      hash = ((hash << 5) - hash) + shareUrl.charCodeAt(i);
-      hash |= 0;
+    const modules = window.AstroQr ? window.AstroQr.make(shareUrl) : null;
+    if (!modules) {
+      els.qrMatrixContainer.style.gridTemplateColumns = '';
+      els.qrMatrixContainer.innerHTML = '<p class="muted-text">Este enlace es muy largo para un QR. Cópialo y compártelo.</p>';
+      return;
     }
+    els.qrMatrixContainer.style.gridTemplateColumns = `repeat(${modules.length}, 5px)`;
     const cells = [];
-    for (let r = 0; r < 7; r += 1) {
-      for (let c = 0; c < 7; c += 1) {
-        const isCorner = (r < 2 && c < 2) || (r < 2 && c > 4) || (r > 4 && c < 2);
-        const bit = isCorner || (((Math.abs(hash) >> ((r * 7 + c) % 24)) & 1) === 1);
-        cells.push(`<span class="qr-cell ${bit ? 'dark' : ''}"></span>`);
-      }
-    }
+    modules.forEach((row) => {
+      row.forEach((dark) => {
+        cells.push(`<span class="qr-cell${dark ? ' dark' : ''}"></span>`);
+      });
+    });
     els.qrMatrixContainer.innerHTML = cells.join('');
   }
 
   function updateConnectionUi() {
     const online = navigator.onLine;
     els.connectionStatus.className = `status-pill ${online ? 'status-online' : 'status-offline'}`;
-    els.connectionText.textContent = online ? 'En línea' : 'Sin conexión (Modo local)';
-    els.syncQueueCount.textContent = String(state.syncQueue.length);
+    els.connectionText.textContent = online
+      ? 'Datos en este equipo'
+      : 'Sin conexión · datos en este equipo';
   }
 
   function applyRegionalLabels(tournament) {
@@ -202,13 +240,13 @@
 
   function populateTournamentSelector() {
     els.tournamentSelect.innerHTML = state.tournaments
-      .map((t) => `<option value="${t.id}" ${t.id === state.activeTournamentId ? 'selected' : ''}>${t.name}</option>`)
+      .map((t) => `<option value="${escapeHtml(t.id)}" ${t.id === state.activeTournamentId ? 'selected' : ''}>${escapeHtml(t.name)}</option>`)
       .join('');
   }
 
   function populateGroupSelects(tournament) {
     const optionsHtml = tournament.groups
-      .map((g) => `<option value="${g.id}">${g.name}${g.pool ? ` (${g.pool})` : ''}</option>`)
+      .map((g) => `<option value="${escapeHtml(g.id)}">${escapeHtml(g.name)}${g.pool ? ` (${escapeHtml(g.pool)})` : ''}</option>`)
       .join('');
 
     els.matchGroupA.innerHTML = optionsHtml;
@@ -234,7 +272,7 @@
     const pools = Array.from(new Set(tournament.groups.map((g) => g.pool || 'General'))).filter(Boolean);
     const currentPool = els.publicPoolFilter.value;
     els.publicPoolFilter.innerHTML = `<option value="ALL">Todas las series / lotes</option>${pools
-      .map((p) => `<option value="${p}">${p}</option>`)
+      .map((p) => `<option value="${escapeHtml(p)}">${escapeHtml(p)}</option>`)
       .join('')}`;
     if (pools.includes(currentPool)) {
       els.publicPoolFilter.value = currentPool;
@@ -243,7 +281,7 @@
     const disciplines = Array.from(new Set(tournament.matches.map((m) => m.discipline))).filter(Boolean);
     const currentDisc = els.publicDisciplineFilter.value;
     els.publicDisciplineFilter.innerHTML = `<option value="ALL">Todas las disciplinas</option>${disciplines
-      .map((d) => `<option value="${d}">${d}</option>`)
+      .map((d) => `<option value="${escapeHtml(d)}">${escapeHtml(d)}</option>`)
       .join('')}`;
     if (disciplines.includes(currentDisc)) {
       els.publicDisciplineFilter.value = currentDisc;
@@ -256,11 +294,11 @@
       <div class="standing-row">
         <div class="standing-left">
           <span class="rank-num ${rankClass}">${idx + 1}</span>
-          <span class="group-swatch" style="background:${row.color}"></span>
+          <span class="group-swatch" style="background:${safeColor(row.color)}"></span>
           <div>
             <div class="standing-title">
-              ${row.name}
-              <span class="pool-pill">${row.pool || 'General'}</span>
+              ${escapeHtml(row.name)}
+              <span class="pool-pill">${escapeHtml(row.pool || 'General')}</span>
             </div>
             <div class="standing-sub">${row.played} pruebas · ${row.wins} ganados · ${row.draws} empates</div>
           </div>
@@ -276,7 +314,7 @@
 
     els.kpisGrid.innerHTML = `
       <div class="kpi-card">
-        <div class="kpi-label">${tournament.groupLabelPlural}</div>
+        <div class="kpi-label">${escapeHtml(tournament.groupLabelPlural)}</div>
         <div class="kpi-value">${tournament.groups.length}</div>
       </div>
       <div class="kpi-card">
@@ -289,7 +327,7 @@
       </div>
       <div class="kpi-card">
         <div class="kpi-label">Líder actual</div>
-        <div class="kpi-value">${standings[0] ? standings[0].name : '—'}</div>
+        <div class="kpi-value">${standings[0] ? escapeHtml(standings[0].name) : '—'}</div>
       </div>
     `;
 
@@ -318,7 +356,7 @@
           return `
             <div class="pool-section">
               <div class="pool-section-header">
-                <span class="pool-section-title">${poolName}</span>
+                <span class="pool-section-title">${escapeHtml(poolName)}</span>
                 <span class="badge-soft">${rows.length} grupos · ${totalPoolPts} pts acumulados</span>
               </div>
               ${rows.map((r, i) => renderStandingRowHtml(r, i)).join('')}
@@ -360,9 +398,9 @@
             return `
               <div class="match-item">
                 <div>
-                  <div class="match-discipline">${m.discipline}</div>
-                  <div class="match-teams">${label}</div>
-                  ${m.notes ? `<div class="standing-sub">${m.notes}</div>` : ''}
+                  <div class="match-discipline">${escapeHtml(m.discipline)}</div>
+                  <div class="match-teams">${escapeHtml(label)}</div>
+                  ${m.notes ? `<div class="standing-sub">${escapeHtml(m.notes)}</div>` : ''}
                 </div>
                 <div class="match-score">${scoreText}</div>
               </div>
@@ -375,11 +413,17 @@
       .map(
         (g) => `
         <div class="recognition-card">
-          <div class="recognition-title">${g.name} · +${g.bonusPoints || 0} bono Fair Play</div>
-          <div class="standing-sub">${g.fairPlayNote || 'Convivencia y participación activa'}</div>
+          <div class="recognition-title">${escapeHtml(g.name)} · +${Number(g.bonusPoints) || 0} bono Fair Play</div>
+          <div class="standing-sub">${escapeHtml(g.fairPlayNote || 'Convivencia y participación activa')}</div>
         </div>
       `
       )
+      .join('');
+
+    const notices = (tournament.messages || []).filter((item) => item.visibility === 'tablero');
+    els.publicNoticesCard.hidden = notices.length === 0;
+    els.publicNotices.innerHTML = notices
+      .map((item) => `<article class="notice-item tablero"><p>${escapeHtml(item.body)}</p></article>`)
       .join('');
   }
 
@@ -418,14 +462,14 @@
 
                 return `
                   <div class="bracket-slot">
-                    <button type="button" class="bracket-team-btn ${winA}" data-bracket="${brk.id}" data-round="${round.roundNumber}" data-slot="${slot.id}" data-winner="${gA ? gA.id : ''}">
-                      <span>${gA ? gA.name : 'Pendiente'}</span>
+                    <button type="button" class="bracket-team-btn ${winA}" data-bracket="${escapeHtml(brk.id)}" data-round="${round.roundNumber}" data-slot="${escapeHtml(slot.id)}" data-winner="${gA ? escapeHtml(gA.id) : ''}">
+                      <span>${gA ? escapeHtml(gA.name) : 'Pendiente'}</span>
                       <span>${winA ? 'Ganador ✓' : 'Elegir'}</span>
                     </button>
                     ${
                       gB
-                        ? `<button type="button" class="bracket-team-btn ${winB}" data-bracket="${brk.id}" data-round="${round.roundNumber}" data-slot="${slot.id}" data-winner="${gB.id}">
-                            <span>${gB.name}</span>
+                        ? `<button type="button" class="bracket-team-btn ${winB}" data-bracket="${escapeHtml(brk.id)}" data-round="${round.roundNumber}" data-slot="${escapeHtml(slot.id)}" data-winner="${escapeHtml(gB.id)}">
+                            <span>${escapeHtml(gB.name)}</span>
                             <span>${winB ? 'Ganador ✓' : 'Elegir'}</span>
                           </button>`
                         : `<div class="standing-sub">Pase directo por ronda impar</div>`
@@ -437,7 +481,7 @@
 
             return `
               <div class="bracket-round-col">
-                <div class="bracket-round-title">${round.label}</div>
+                <div class="bracket-round-title">${escapeHtml(round.label)}</div>
                 ${slotsHtml}
               </div>
             `;
@@ -447,12 +491,12 @@
         return `
           <div class="bracket-card">
             <div class="card-header">
-              <h3>${brk.discipline}</h3>
+              <h3>${escapeHtml(brk.discipline)}</h3>
               <div class="action-row">
                 <span class="badge-soft">${rounds.length} ${rounds.length === 1 ? 'ronda' : 'rondas'}</span>
                 ${
                   canAdvance
-                    ? `<button type="button" class="btn btn-primary btn-sm btn-advance-round" data-bracket="${brk.id}">Generar Siguiente Ronda</button>`
+                    ? `<button type="button" class="btn btn-primary btn-sm btn-advance-round" data-bracket="${escapeHtml(brk.id)}">Generar Siguiente Ronda</button>`
                     : ''
                 }
               </div>
@@ -460,7 +504,7 @@
             <div class="bracket-rounds-wrap">${roundsHtml}</div>
             ${
               championGroup
-                ? `<div class="champion-banner">🏆 Campeón de ${brk.discipline}: ${championGroup.name}</div>`
+                ? `<div class="champion-banner">🏆 Campeón de ${escapeHtml(brk.discipline)}: ${escapeHtml(championGroup.name)}</div>`
                 : ''
             }
           </div>
@@ -507,29 +551,30 @@
     els.participantsGrid.innerHTML = list.length
       ? list
           .map((p) => {
-            const groupName = getGroupNameById(tournament, p.groupId);
-            const shownName = window.AstroIntercursos.formatPublicName(p.displayName, privacyMode);
+            const groupName = escapeHtml(getGroupNameById(tournament, p.groupId));
+            const shownName = escapeHtml(window.AstroIntercursos.formatPublicName(p.displayName, privacyMode));
+            const status = safeStatus(p.status);
             return `
               <div class="participant-card">
                 <div class="participant-top">
                   <div class="participant-info">
                     ${renderAvatarBadge(p)}
                     <div style="min-width:0">
-                      <div class="participant-name" title="${p.displayName}">${shownName}</div>
-                      <div class="participant-meta">${groupName} · ${p.role}</div>
+                      <div class="participant-name" title="${escapeHtml(p.displayName)}">${shownName}</div>
+                      <div class="participant-meta">${groupName} · ${escapeHtml(p.role)}</div>
                     </div>
                   </div>
-                  <span class="status-chip status-${p.status}">${p.status}</span>
+                  <span class="status-chip status-${status}">${escapeHtml(status)}</span>
                 </div>
                 <div class="participant-actions no-print">
-                  <select class="status-select-mini participant-status-select" data-id="${p.id}" aria-label="Cambiar estado de ${p.displayName}">
-                    <option value="activo" ${p.status === 'activo' ? 'selected' : ''}>Activo</option>
-                    <option value="suspendido" ${p.status === 'suspendido' ? 'selected' : ''}>Suspendido</option>
-                    <option value="eliminado" ${p.status === 'eliminado' ? 'selected' : ''}>Eliminado</option>
+                  <select class="status-select-mini participant-status-select" data-id="${escapeHtml(p.id)}" aria-label="Cambiar estado de ${escapeHtml(p.displayName)}">
+                    <option value="activo" ${status === 'activo' ? 'selected' : ''}>Activo</option>
+                    <option value="suspendido" ${status === 'suspendido' ? 'selected' : ''}>Suspendido</option>
+                    <option value="eliminado" ${status === 'eliminado' ? 'selected' : ''}>Eliminado</option>
                   </select>
                   <div class="action-row">
-                    <button type="button" class="btn btn-secondary btn-xs btn-edit-participant" data-id="${p.id}">Editar</button>
-                    <button type="button" class="btn btn-danger-outline btn-xs btn-delete-participant" data-id="${p.id}">Eliminar</button>
+                    <button type="button" class="btn btn-secondary btn-xs btn-edit-participant" data-id="${escapeHtml(p.id)}">Editar</button>
+                    <button type="button" class="btn btn-danger-outline btn-xs btn-delete-participant" data-id="${escapeHtml(p.id)}">Eliminar</button>
                   </div>
                 </div>
               </div>
@@ -564,10 +609,89 @@
     });
   }
 
+  function renderGrades(tournament) {
+    const privacyMode = state.settings?.privacyMode || 'visible';
+    const current = els.gradeParticipant.value;
+    const options = (tournament.participants || [])
+      .map((p) => {
+        const name = window.AstroIntercursos.formatPublicName(p.displayName, privacyMode);
+        const group = getGroupNameById(tournament, p.groupId);
+        return `<option value="${escapeHtml(p.id)}">${escapeHtml(name)} · ${escapeHtml(group)}</option>`;
+      })
+      .join('');
+    els.gradeParticipant.innerHTML = options;
+    if (Array.from(els.gradeParticipant.options).some((option) => option.value === current)) {
+      els.gradeParticipant.value = current;
+    }
+
+    const grades = tournament.grades || [];
+    els.gradesCount.textContent = `${grades.length} ${grades.length === 1 ? 'nota' : 'notas'}`;
+    els.gradesList.innerHTML = grades.length
+      ? grades
+          .map((grade) => {
+            const participant = (tournament.participants || []).find((p) => p.id === grade.participantId);
+            const name = participant
+              ? window.AstroIntercursos.formatPublicName(participant.displayName, privacyMode)
+              : 'Participante retirado';
+            const when = new Date(grade.createdAt).toLocaleString('es-PE', { dateStyle: 'short', timeStyle: 'short' });
+            return `
+              <article class="grade-item">
+                <strong>${escapeHtml(name)} · ${escapeHtml(grade.subject)}</strong>
+                <div>${escapeHtml(String(grade.score))} / ${escapeHtml(String(grade.scale))}</div>
+                ${grade.note ? `<div class="standing-sub">${escapeHtml(grade.note)}</div>` : ''}
+                <div class="grade-meta">
+                  <span>${escapeHtml(when)}</span>
+                  <button type="button" class="btn btn-danger-outline btn-xs btn-delete-grade" data-id="${escapeHtml(grade.id)}">Quitar</button>
+                </div>
+              </article>
+            `;
+          })
+          .join('')
+      : '<p class="muted-text">Aún no hay notas. Primero registra participantes.</p>';
+
+    els.gradesList.querySelectorAll('.btn-delete-grade').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        window.AstroIntercursos.deleteGrade(tournament, state, btn.getAttribute('data-id'));
+        renderAll();
+      });
+    });
+  }
+
+  function renderMessages(tournament) {
+    const messages = tournament.messages || [];
+    els.messagesList.innerHTML = messages.length
+      ? messages
+          .map((item) => {
+            const label = item.visibility === 'mesa' ? 'Solo mesa de control' : 'Visible en el tablero';
+            const when = new Date(item.createdAt).toLocaleString('es-PE', { dateStyle: 'short', timeStyle: 'short' });
+            return `
+              <article class="notice-item ${item.visibility === 'mesa' ? 'mesa' : 'tablero'}">
+                <p>${escapeHtml(item.body)}</p>
+                <div class="notice-meta">
+                  <span>${escapeHtml(label)} · ${escapeHtml(when)}</span>
+                  <button type="button" class="btn btn-danger-outline btn-xs btn-delete-message" data-id="${escapeHtml(item.id)}">Quitar</button>
+                </div>
+              </article>
+            `;
+          })
+          .join('')
+      : '<p class="muted-text">No hay avisos en este intercurso.</p>';
+
+    els.messagesList.querySelectorAll('.btn-delete-message').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        window.AstroIntercursos.deleteMessage(tournament, state, btn.getAttribute('data-id'));
+        renderAll();
+      });
+    });
+  }
+
   function renderSettings() {
     els.settingSchoolName.value = state.settings?.schoolName || '';
     els.settingPrivacyMode.value = state.settings?.privacyMode || 'initials_surname';
-    els.footerSchoolName.textContent = state.settings?.schoolName || '';
+    const schoolName = state.settings?.schoolName || '';
+    els.footerSchoolName.textContent = schoolName;
+    els.bannerSchoolName.textContent = schoolName;
+    els.bannerSchoolName.hidden = schoolName.length === 0;
     renderQrVisual();
   }
 
@@ -585,6 +709,8 @@
     renderDashboard(tournament);
     renderBrackets(tournament);
     renderParticipants(tournament);
+    renderGrades(tournament);
+    renderMessages(tournament);
     renderSettings();
   }
 
@@ -804,6 +930,37 @@
     }
   });
 
+  // Calificaciones y avisos
+  els.gradeForm.addEventListener('submit', (e) => {
+    e.preventDefault();
+    const tournament = window.AstroIntercursos.getActiveTournament(state);
+    const saved = window.AstroIntercursos.addGrade(tournament, state, {
+      participantId: els.gradeParticipant.value,
+      subject: els.gradeSubject.value,
+      score: els.gradeScore.value,
+      scale: els.gradeScale.value,
+      note: els.gradeNote.value
+    });
+    els.gradeFormError.hidden = Boolean(saved);
+    if (!saved) return;
+    els.gradeSubject.value = '';
+    els.gradeScore.value = '';
+    els.gradeNote.value = '';
+    renderAll();
+  });
+
+  els.messageForm.addEventListener('submit', (e) => {
+    e.preventDefault();
+    const tournament = window.AstroIntercursos.getActiveTournament(state);
+    const saved = window.AstroIntercursos.addMessage(tournament, state, {
+      body: els.messageBody.value,
+      visibility: els.messageVisibility.value
+    });
+    if (!saved) return;
+    els.messageBody.value = '';
+    renderAll();
+  });
+
   // Demo y reinicio
   els.btnLoadDemo.addEventListener('click', () => {
     state = window.AstroStorage.createDemoState();
@@ -832,11 +989,6 @@
     window.print();
   });
 
-  // Sincronización y estado de red
-  els.btnSyncNow.addEventListener('click', () => {
-    window.AstroStorage.flushSyncQueue(state);
-    updateConnectionUi();
-  });
   window.addEventListener('online', updateConnectionUi);
   window.addEventListener('offline', updateConnectionUi);
 
@@ -847,6 +999,15 @@
         console.warn('Service Worker no registrado:', err);
       });
     });
+  }
+
+  const openDemo = new URLSearchParams(window.location.search).get('demo') === '1';
+  if (openDemo) {
+    state = window.AstroStorage.createDemoState();
+    window.AstroStorage.saveState(state);
+    const cleanUrl = new URL(window.location.href);
+    cleanUrl.searchParams.delete('demo');
+    window.history.replaceState({}, '', cleanUrl.pathname + cleanUrl.search + cleanUrl.hash);
   }
 
   renderAvatarPicker();

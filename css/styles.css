@@ -186,6 +186,11 @@ body {
   box-shadow: var(--shadow);
 }
 
+.banner-school {
+  font-size: 0.95rem;
+  color: var(--primary);
+}
+
 .tournament-meta,
 .tournament-quick-actions,
 .action-row,

@@ -1,0 +1,148 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta name="theme-color" content="#1e3a5f" />
+  <meta name="description" content="Manual de uso de AstroAula Intercursos, software de ServiTecGeneralComp." />
+  <title>AstroAula · Manual de uso</title>
+  <link rel="manifest" href="manifest.json" />
+  <link rel="stylesheet" href="css/styles.css" />
+  <link rel="stylesheet" href="css/docs.css" />
+</head>
+<body>
+  <header class="app-header">
+    <div class="brand-wrap">
+      <div class="brand-badge" aria-hidden="true">AA</div>
+      <div>
+        <p class="brand-title">AstroAula</p>
+        <p class="brand-subtitle">Manual de uso · ServiTecGeneralComp</p>
+      </div>
+    </div>
+    <nav class="doc-links" aria-label="Documentos">
+      <a href="portada.html">Presentación</a>
+      <a href="manual.html" aria-current="page">Manual</a>
+      <a href="privacidad.html">Privacidad</a>
+      <a class="btn btn-secondary btn-sm" href="index.html">Entrar</a>
+    </nav>
+  </header>
+
+  <main class="doc">
+    <p class="doc-kicker">Para docentes y coordinación</p>
+    <h1>Cómo usar AstroAula Intercursos</h1>
+    <p class="doc-lead">
+      La aplicación guarda el intercurso en el navegador de este equipo. No hace falta una cuenta ni un servidor. Otro celular que abra el mismo enlace no ve estos resultados: ve la aplicación vacía, salvo que los datos se hayan cargado en ese mismo navegador.
+    </p>
+
+    <section id="empezar">
+      <h2>1. Empezar</h2>
+      <ol>
+        <li>Abre la aplicación en Chrome, Edge o el navegador del colegio.</li>
+        <li>La primera vez aparece un intercurso vacío, sin estudiantes de ejemplo.</li>
+        <li>Si vas a proyectarlo, entra por <a href="portada.html">Presentación</a> y elige <strong>Abrir el tablero</strong> o <strong>Abrir la demostración</strong>.</li>
+      </ol>
+      <p>La demostración borra lo que ya estuviera guardado en este navegador y pone cursos, partidos y nombres de ejemplo.</p>
+    </section>
+
+    <section id="intercurso">
+      <h2>2. Crear el intercurso</h2>
+      <ol>
+        <li>Pulsa <strong>+ Nuevo Intercurso</strong>.</li>
+        <li>Escribe el nombre, por ejemplo «Juegos internos 2026».</li>
+        <li>Elige cómo se llama el grupo en tu institución: Grado y Sección, Curso, Año, Nivel o Aula.</li>
+        <li>Escribe los grupos separados por coma. Si dejas el ejemplo, se crean 1ro A, 1ro B, 2do A y 2do B. La primera mitad queda en Serie A y la segunda en Serie B.</li>
+        <li>Pulsa <strong>Crear Torneo</strong>. El selector de arriba cambia al intercurso nuevo.</li>
+      </ol>
+      <p>Para sumar un grupo después, ve a <strong>Organizador y Resultados</strong>, escribe el nombre, la serie o lote y el color, y pulsa agregar.</p>
+    </section>
+
+    <section id="participantes">
+      <h2>3. Cargar participantes</h2>
+      <p>En <strong>Participantes y Avatares</strong> puedes registrar uno por uno: nombre, grupo, rol, estado y avatar.</p>
+      <p>Estados: <strong>activo</strong>, <strong>suspendido</strong> y <strong>eliminado</strong>. Solo los activos cuentan en el indicador de participantes activos. El nombre sigue guardado hasta que pulses Eliminar.</p>
+      <p>También puedes pegar varias líneas. Cada línea usa comas:</p>
+      <p><code>Nombre visible, Grupo, Rol, Avatar</code></p>
+      <p>El rol y el avatar se pueden omitir. Si el grupo no existe, se crea en la serie General. Avatares válidos: <code>initials</code>, <code>star</code>, <code>bolt</code>, <code>leaf</code>, <code>trophy</code>, <code>book</code>.</p>
+      <p>Ejemplo: <code>Valentina M., 3ro A, Capitán, star</code></p>
+      <p>Si pegas una dirección de imagen, tiene que empezar por <code>https://</code>. Si no hay imagen, se usan las iniciales o el símbolo elegido. En un tablero público conviene no usar fotos de estudiantes.</p>
+    </section>
+
+    <section id="resultados">
+      <h2>4. Anotar resultados</h2>
+      <p>En <strong>Organizador y Resultados</strong> elige el tipo de registro.</p>
+      <h3>Encuentro entre 2 grupos</h3>
+      <p>Escribe la disciplina, los dos grupos y el marcador. La tabla no suma los goles: suma las reglas del torneo. De fábrica son 3 por victoria, 1 por empate y 1 por participación o derrota. Puedes cambiarlas en el mismo panel y pulsar <strong>Actualizar Reglas y Recalcular</strong>.</p>
+      <p>El bono de juego limpio se suma al ganador. Si empatan, se suma a los dos grupos.</p>
+      <h3>Puntaje directo</h3>
+      <p>Sirve para una prueba con nota, como ortografía. El número, por ejemplo 92, se muestra en el resultado, pero no entra tal cual a la tabla general. Dentro de esa misma disciplina, el mejor puntaje recibe los puntos de victoria y los demás los de participación. El bono sí se suma aparte, a ese grupo.</p>
+    </section>
+
+    <section id="tablero">
+      <h2>5. Mostrar el tablero</h2>
+      <p>En <strong>Tablero y Posiciones</strong> están la tabla, los últimos resultados y los reconocimientos de juego limpio.</p>
+      <ul>
+        <li>El buscador filtra por nombre de grupo o serie.</li>
+        <li>Puedes dejar solo una serie o una disciplina.</li>
+        <li><strong>Agrupar por Serie/Lote</strong> separa la tabla y muestra el subtotal de cada serie.</li>
+        <li><strong>Imprimir / Acta</strong> abre la impresión del navegador. Ahí puedes guardar PDF.</li>
+      </ul>
+    </section>
+
+    <section id="llaves">
+      <h2>6. Armar las llaves</h2>
+      <ol>
+        <li>Entra a <strong>Llaves y Eliminatoria</strong>.</li>
+        <li>Escribe la disciplina y pulsa <strong>Generar Llaves</strong>. Los grupos se cruzan al azar. Si queda uno solo, pasa directo.</li>
+        <li>Pulsa el grupo ganador de cada cruce. Eso crea un partido 1-0 en la tabla.</li>
+        <li>Si te equivocas, pulsa al otro grupo: se corrige el mismo partido, no se suma otro.</li>
+        <li>Cuando todos los cruces de la ronda tienen ganador, pulsa <strong>Generar Siguiente Ronda</strong> hasta la final.</li>
+      </ol>
+    </section>
+
+    <section id="ajustes">
+      <h2>7. Nombre de la escuela y nombres en público</h2>
+      <p>En <strong>Ajustes, QR y Demo</strong> escribe el nombre de la institución. Aparece al imprimir.</p>
+      <p>El modo recomendado en un salón o frente a familias es <strong>Nombre + inicial de apellido</strong>. El nombre completo sigue guardado en este navegador, en la ficha y en la exportación.</p>
+      <p>El código QR y el botón <strong>Copiar enlace</strong> comparten la dirección de la aplicación. No incluyen la lista de estudiantes ni los marcadores. Quien lo abra en otro equipo no descarga lo que escribiste aquí.</p>
+    </section>
+
+    <section id="respaldo">
+      <h2>8. Exportar, imprimir y borrar</h2>
+      <ul>
+        <li><strong>Exportar Posiciones CSV</strong>: puesto, grupo, serie, puntos, partidos y observación.</li>
+        <li><strong>Exportar Participantes CSV</strong>: nombre, grupo, rol, estado y avatar, con el nombre tal como se registró.</li>
+        <li><strong>Respaldo JSON</strong>: copia de todo el intercurso guardado en este navegador.</li>
+        <li><strong>Borrar datos locales del navegador</strong>: deja un intercurso nuevo y vacío. No borra un archivo que ya hayas descargado.</li>
+      </ul>
+      <p>Esos archivos quedan donde el navegador descarga. Cuídalos igual que una lista en papel: no los publiques si tienen nombres de estudiantes.</p>
+    </section>
+
+    <section id="calificaciones">
+      <h2>9. Calificaciones</h2>
+      <p>En <strong>Calificaciones</strong> se anota la nota de un participante: asignatura, puntaje y escala (de fábrica, sobre 20). Esas notas no cambian la tabla de posiciones del intercurso.</p>
+      <p>El nombre se muestra con el mismo criterio de privacidad del tablero.</p>
+    </section>
+
+    <section id="mensajes">
+      <h2>10. Caja de mensajes</h2>
+      <p>En <strong>Mensajes</strong> se escribe un aviso para este equipo. No sale hacia un celular.</p>
+      <ul>
+        <li><strong>Tablero:</strong> se ve al proyectar esta pantalla y al imprimir el acta.</li>
+        <li><strong>Solo mesa de control:</strong> queda en la caja de mensajes y no sale en el tablero.</li>
+      </ul>
+    </section>
+
+    <section id="offline">
+      <h2>11. Sin conexión</h2>
+      <p>El indicador dice <strong>Datos en este equipo</strong>. Con señal o sin ella, lo anotado permanece en este navegador. La primera apertura sí necesita cargar la página; después el navegador puede reabrirla sin red si se instaló o si ya quedó guardada como aplicación.</p>
+      <p>No hay un botón que envíe el intercurso a internet. El respaldo para llevarlo a otro equipo es el archivo JSON, copiado a mano.</p>
+    </section>
+  </main>
+
+  <footer class="app-footer">
+    <span>AstroAula, un software de ServiTecGeneralComp</span>
+    <span>Representante: Yonny Dugarte Rangel</span>
+    <span><a href="privacidad.html">Política de privacidad</a></span>
+  </footer>
+</body>
+</html>
