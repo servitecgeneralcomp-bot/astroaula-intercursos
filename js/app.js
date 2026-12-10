@@ -961,12 +961,21 @@
     renderAll();
   });
 
-  // Demo y reinicio
-  els.btnLoadDemo.addEventListener('click', () => {
+  function confirmDemoReplace() {
+    return window.confirm('La demostración sustituye el intercurso guardado en este navegador por un ejemplo con cursos y resultados. ¿Continuar?');
+  }
+
+  function applyDemoState() {
     state = window.AstroStorage.createDemoState();
     window.AstroStorage.saveState(state);
     resetParticipantEditor();
     renderAll();
+  }
+
+  // Demo y reinicio
+  els.btnLoadDemo.addEventListener('click', () => {
+    if (!confirmDemoReplace()) return;
+    applyDemoState();
   });
 
   els.btnResetAll.addEventListener('click', () => {
@@ -1009,11 +1018,10 @@
 
   const openDemo = new URLSearchParams(window.location.search).get('demo') === '1';
   if (openDemo) {
-    state = window.AstroStorage.createDemoState();
-    window.AstroStorage.saveState(state);
     const cleanUrl = new URL(window.location.href);
     cleanUrl.searchParams.delete('demo');
     window.history.replaceState({}, '', cleanUrl.pathname + cleanUrl.search + cleanUrl.hash);
+    if (confirmDemoReplace()) applyDemoState();
   }
 
   renderAvatarPicker();
