@@ -1,4 +1,4 @@
-const CACHE_NAME = 'astroaula-intercursos-v4-5';
+const CACHE_NAME = 'astroaula-intercursos-v4-6';
 const ASSETS_TO_CACHE = [
   './',
   './index.html',
@@ -6,6 +6,8 @@ const ASSETS_TO_CACHE = [
   './manual.html',
   './privacidad.html',
   './manifest.json',
+  './assets/icon-192.png',
+  './assets/icon-512.png',
   './css/styles.css',
   './css/intercursos.css',
   './css/portada.css',

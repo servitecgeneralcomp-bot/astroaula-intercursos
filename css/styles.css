@@ -76,13 +76,10 @@ body {
 .brand-badge {
   width: 42px;
   height: 42px;
-  border-radius: 10px;
-  background: rgba(255, 255, 255, 0.16);
-  display: grid;
-  place-items: center;
-  font-weight: 800;
-  font-size: 1.05rem;
-  letter-spacing: 0.04em;
+  border-radius: 12px;
+  object-fit: cover;
+  display: block;
+  background: transparent;
 }
 
 .brand-title {
