@@ -101,7 +101,8 @@ body.galaxy .btn-toy:hover {
 }
 
 body.galaxy .aa-btn-primary {
-  background: linear-gradient(135deg, #4f46e5, #3730a3);
+  background: linear-gradient(135deg, #818cf8, #4f46e5);
+  color: #ffffff;
 }
 
 body.galaxy .aa-btn-accent {
@@ -120,8 +121,26 @@ body.galaxy .gx-nav a[aria-current="page"] {
 }
 
 body.galaxy .cover-cta {
+  min-width: 250px;
+  min-height: 52px;
   padding: 12px 18px;
   font-size: 1rem;
+  line-height: 1;
+}
+
+body.galaxy .cta-mark {
+  width: 22px;
+  height: 22px;
+  border-radius: 7px;
+  object-fit: cover;
+  flex: none;
+  display: block;
+}
+
+body.galaxy .gx-nav .cta-mark {
+  width: 18px;
+  height: 18px;
+  border-radius: 5px;
 }
 
 body.galaxy .gx-main {
@@ -342,7 +361,7 @@ body.galaxy .doc-lead {
 }
 
 body.galaxy .doc section a,
-body.galaxy .gx-card a {
+body.galaxy .gx-card a:not(.btn-toy) {
   color: #4f46e5;
 }
 
