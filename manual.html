@@ -7,25 +7,32 @@
   <meta name="description" content="Manual de uso de AstroAula Intercursos, software de ServiTecGeneralComp." />
   <title>AstroAula · Manual de uso</title>
   <link rel="manifest" href="manifest.json" />
+  <link rel="icon" href="assets/icon-192.png" />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@600;700&family=Nunito:wght@600;700;800&display=swap" rel="stylesheet" />
   <link rel="stylesheet" href="css/styles.css" />
   <link rel="stylesheet" href="css/docs.css" />
+  <link rel="stylesheet" href="css/galaxy.css" />
 </head>
-<body>
-  <header class="app-header">
-    <div class="brand-wrap">
-      <img class="brand-badge" src="assets/icon-512.png" alt="" width="42" height="42" />
-      <div>
-        <p class="brand-title">AstroAula</p>
-        <p class="brand-subtitle">Manual de uso · ServiTecGeneralComp</p>
+<body class="galaxy">
+  <header class="gx-header">
+    <div class="gx-header-inner">
+      <div class="gx-brand">
+        <img class="gx-logo" src="assets/icon-512.png" alt="" width="52" height="52" />
+        <div>
+          <p class="gx-name">AstroAula</p>
+          <p class="gx-rank">Manual de uso · ServiTecGeneralComp</p>
+        </div>
       </div>
+      <nav class="gx-nav" aria-label="Documentos">
+        <a class="btn-toy aa-btn-neutral" href="portada.html">Presentación</a>
+        <a class="btn-toy aa-btn-neutral" href="manual.html" aria-current="page">Manual</a>
+        <a class="btn-toy aa-btn-neutral" href="privacidad.html">Privacidad</a>
+        <a class="btn-toy aa-btn-accent" href="index.html?app=1"><span>🏆</span> Intercursos</a>
+        <a class="btn-toy aa-btn-primary" href="https://servitecgeneralcomp-bot.github.io/astroaula/index.html?app=1"><span>🪐</span> Matemáticas</a>
+      </nav>
     </div>
-    <nav class="doc-links" aria-label="Documentos">
-      <a href="portada.html">Presentación</a>
-      <a href="manual.html" aria-current="page">Manual</a>
-      <a href="privacidad.html">Privacidad</a>
-      <a class="btn btn-secondary btn-sm" href="index.html?app=1">Intercursos</a>
-      <a class="btn btn-secondary btn-sm" href="https://servitecgeneralcomp-bot.github.io/astroaula/portada.html">Matemáticas</a>
-    </nav>
   </header>
 
   <main class="doc">
@@ -140,7 +147,7 @@
     </section>
   </main>
 
-  <footer class="app-footer">
+  <footer class="gx-footer">
     <span>AstroAula, un software de ServiTecGeneralComp</span>
     <span>Representante: Yonny Dugarte Rangel</span>
     <span><a href="privacidad.html">Política de privacidad</a></span>

@@ -3,76 +3,107 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <meta name="theme-color" content="#1e3a5f" />
+  <meta name="theme-color" content="#312e81" />
   <link rel="icon" href="assets/icon-192.png" />
+  <link rel="apple-touch-icon" href="assets/icon-192.png" />
   <meta name="description" content="AstroAula Intercursos, un software de ServiTecGeneralComp. Presentación: quiénes somos, misión y visión." />
   <title>AstroAula · Presentación</title>
   <link rel="manifest" href="manifest.json" />
-  <link rel="stylesheet" href="css/styles.css" />
-  <link rel="stylesheet" href="css/portada.css" />
-  <link rel="stylesheet" href="css/docs.css" />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@600;700&family=Nunito:wght@600;700;800&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="css/galaxy.css" />
 </head>
-<body>
-  <header class="app-header">
-    <div class="brand-wrap">
-      <img class="brand-badge" src="assets/icon-512.png" alt="" width="42" height="42" />
-      <div>
-        <p class="brand-title">AstroAula</p>
-        <p class="brand-subtitle">Un software de ServiTecGeneralComp</p>
+<body class="galaxy">
+  <header class="gx-header">
+    <div class="gx-header-inner">
+      <div class="gx-brand">
+        <img class="gx-logo" src="assets/icon-512.png" alt="" width="52" height="52" />
+        <div>
+          <p class="gx-name">AstroAula</p>
+          <p class="gx-rank">ServiTecGeneralComp</p>
+        </div>
       </div>
+      <nav class="gx-nav" aria-label="Aplicaciones">
+        <a class="btn-toy aa-btn-accent" href="index.html?app=1"><span>🏆</span> Intercursos</a>
+        <a class="btn-toy aa-btn-primary" href="https://servitecgeneralcomp-bot.github.io/astroaula/index.html?app=1"><span>🪐</span> Matemáticas</a>
+      </nav>
     </div>
-    <nav class="doc-links" aria-label="Documentos">
-      <a href="portada.html" aria-current="page">Presentación</a>
-      <a href="manual.html">Manual</a>
-      <a href="privacidad.html">Privacidad</a>
-      <a class="btn btn-secondary btn-sm" href="index.html?app=1">Intercursos</a>
-      <a class="btn btn-secondary btn-sm" href="https://servitecgeneralcomp-bot.github.io/astroaula/index.html?app=1">Matemáticas</a>
-    </nav>
   </header>
 
-  <main class="cover">
-    <section class="cover-hero">
-      <p class="cover-kicker">Presentación para la institución educativa</p>
-      <h1>Dos herramientas de aula, con una sola entrada.</h1>
-      <p class="cover-lead">
-        AstroAula es un software de ServiTecGeneralComp. Desde esta portada se abre el tablero del intercurso o la práctica de matemáticas. El intercurso guarda participantes, llaves y el acta en el mismo equipo del docente.
-      </p>
-      <div class="cover-actions">
-        <a class="btn btn-primary" href="index.html?app=1">Entrar a Intercursos</a>
-        <a class="btn btn-secondary" href="https://servitecgeneralcomp-bot.github.io/astroaula/index.html?app=1">Entrar a Matemáticas</a>
+  <main class="gx-main">
+    <section class="gx-card">
+      <div class="gx-hero">
+        <span class="gx-badge">AstroAula · Academia galáctica</span>
+        <h1 class="gx-h1">Dos herramientas de aula, una sola órbita.</h1>
+        <p class="gx-lead">
+          Software de ServiTecGeneralComp. Desde esta portada se abre el tablero del intercurso o la práctica de matemáticas. El intercurso guarda participantes, llaves y el acta en el equipo del docente.
+        </p>
+        <div class="cover-symbols" aria-hidden="true">
+          <span>π</span><span>√</span><span>Σ</span><span>∞</span><span>Δ</span><span>∫</span>
+        </div>
+        <div class="cover-actions">
+          <a class="btn-toy aa-btn-accent cover-cta" href="index.html?app=1"><span>🏆</span> Entrar a Intercursos</a>
+          <a class="btn-toy aa-btn-primary cover-cta" href="https://servitecgeneralcomp-bot.github.io/astroaula/index.html?app=1"><span>🚀</span> Entrar a Matemáticas</a>
+        </div>
+        <p class="gx-note">También puedes <a href="index.html?demo=1">abrir una demostración del intercurso</a>. Esa demostración sustituye, en este navegador, lo que ya esté guardado por un ejemplo con cursos y resultados.</p>
       </div>
-      <p class="cover-note">También puedes <a href="index.html?demo=1">abrir una demostración del intercurso</a>. Esa demostración sustituye, en este navegador, lo que ya esté guardado por un ejemplo con cursos y resultados.</p>
+
+      <div class="gx-grid">
+        <a class="gx-door" href="index.html?app=1">
+          <div class="gx-door-top">
+            <div class="gx-icon" style="background: linear-gradient(135deg, #f59e0b, #ea580c);">🏆</div>
+            <span class="gx-tag">Evento</span>
+          </div>
+          <div class="gx-kicker">Órbita del encuentro</div>
+          <h2 class="gx-title">Intercursos</h2>
+          <p class="gx-topics">Tablero, llaves, calificaciones y avisos en el equipo del docente, listos para el día del evento.</p>
+        </a>
+        <a class="gx-door" href="https://servitecgeneralcomp-bot.github.io/astroaula/index.html?app=1">
+          <div class="gx-door-top">
+            <div class="gx-icon" style="background: linear-gradient(135deg, #4f46e5, #7c3aed);">∑</div>
+            <span class="gx-tag">1.°–6.°</span>
+          </div>
+          <div class="gx-kicker">Planeta de práctica</div>
+          <h2 class="gx-title">Matemáticas</h2>
+          <p class="gx-topics">Primaria y bachillerato. Misiones, pistas, modo práctica y pizarra en este navegador.</p>
+        </a>
+        <article class="gx-door">
+          <div class="gx-door-top">
+            <div class="gx-icon" style="background: linear-gradient(135deg, #0891b2, #4f46e5);">∞</div>
+            <span class="gx-tag">Offline</span>
+          </div>
+          <div class="gx-kicker">Señal variable</div>
+          <h2 class="gx-title">En el equipo</h2>
+          <p class="gx-topics">Después de cargar, la práctica y el intercurso siguen disponibles aunque la conexión se vaya.</p>
+        </article>
+      </div>
     </section>
 
-    <section class="cover-grid" aria-label="Identidad del proyecto">
-      <article class="cover-card">
-        <h2>Quiénes somos</h2>
-        <p>
-          AstroAula es un software de <strong>ServiTecGeneralComp</strong>. Su representante es <strong>Yonny Dugarte Rangel</strong>.
-        </p>
-        <p>
-          Hacemos herramientas que una escuela puede abrir con un navegador: el intercurso del evento y la práctica de matemáticas de primaria y bachillerato. Desde esta portada se pasa de una a la otra.
-        </p>
-      </article>
-
-      <article class="cover-card">
-        <h2>Misión</h2>
-        <p>
-          Poner en manos de docentes y estudiantes una forma gratuita de registrar encuentros, armar llaves y mostrar posiciones, sin contratar un servidor y sin perder el trabajo cuando no hay conexión.
-        </p>
-      </article>
-
-      <article class="cover-card">
-        <h2>Visión</h2>
-        <p>
-          Que cada institución educativa administre sus juegos y retos entre cursos con una herramienta propia: clara para las familias el día del evento y bajo el control de la escuela.
-        </p>
-      </article>
+    <section class="gx-card" aria-label="Identidad del proyecto">
+      <div class="gx-grid">
+        <article>
+          <div class="gx-kicker">Tripulación</div>
+          <h2 class="gx-h2">Quiénes somos</h2>
+          <p class="gx-topics">AstroAula es un software de <strong>ServiTecGeneralComp</strong>. Su representante es <strong>Yonny Dugarte Rangel</strong>. Herramientas de aula que una escuela abre con el navegador.</p>
+        </article>
+        <article>
+          <div class="gx-kicker">Rumbo</div>
+          <h2 class="gx-h2">Misión</h2>
+          <p class="gx-topics">Poner en manos de docentes y estudiantes una forma gratuita de registrar encuentros, armar llaves y mostrar posiciones, sin perder el trabajo cuando no hay conexión.</p>
+        </article>
+        <article>
+          <div class="gx-kicker">Horizonte</div>
+          <h2 class="gx-h2">Visión</h2>
+          <p class="gx-topics">Que cada institución administre sus juegos entre cursos con una herramienta clara para las familias el día del evento y bajo el control de la escuela.</p>
+        </article>
+      </div>
     </section>
 
-    <section class="cover-use" aria-labelledby="cover-use-title">
-      <h2 id="cover-use-title">Qué se muestra el día del intercurso</h2>
-      <ul>
+    <section class="gx-card" aria-labelledby="cover-use-title">
+      <div class="gx-kicker">Día del evento</div>
+      <h2 class="gx-h2" id="cover-use-title">Qué se muestra en el intercurso</h2>
+      <ul class="gx-list">
         <li>Tabla de posiciones por grado, serie o lote.</li>
         <li>Llaves de eliminación directa hasta la final.</li>
         <li>Participantes con nombre visible o inicial de apellido.</li>
@@ -81,10 +112,9 @@
     </section>
   </main>
 
-  <footer class="app-footer">
-    <span>AstroAula, un software de ServiTecGeneralComp</span>
-    <span>Representante: Yonny Dugarte Rangel</span>
-    <span><a href="manual.html">Manual de uso</a> · <a href="privacidad.html">Privacidad</a></span>
+  <footer class="gx-footer">
+    AstroAula, un software de ServiTecGeneralComp · Yonny Dugarte Rangel
+    <br><a href="manual.html">Manual de uso</a> · <a href="privacidad.html">Privacidad</a>
   </footer>
 </body>
 </html>
