@@ -995,6 +995,12 @@
   // Registro de Service Worker
   if ('serviceWorker' in navigator) {
     window.addEventListener('load', () => {
+      var refreshed = false;
+      navigator.serviceWorker.addEventListener('controllerchange', () => {
+        if (refreshed) return;
+        refreshed = true;
+        window.location.reload();
+      });
       navigator.serviceWorker.register('./sw.js').catch((err) => {
         console.warn('Service Worker no registrado:', err);
       });

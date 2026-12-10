@@ -6,6 +6,15 @@
   <meta name="theme-color" content="#1e3a5f" />
   <meta name="description" content="AstroAula Intercursos v4, un software de ServiTecGeneralComp: competencias escolares, llaves multi-ronda, vista agrupada por serie/lote, gestión directa de participantes con avatares y modo sin conexión." />
   <title>AstroAula Intercursos v4</title>
+  <script>
+    (function () {
+      try {
+        var params = new URLSearchParams(location.search);
+        if (params.get("app") === "1" || params.get("demo") === "1") return;
+        location.replace("portada.html");
+      } catch (e) {}
+    })();
+  </script>
   <link rel="manifest" href="manifest.json" />
   <link rel="stylesheet" href="css/styles.css" />
   <link rel="stylesheet" href="css/intercursos.css" />
@@ -23,6 +32,7 @@
 
     <div class="status-controls">
       <a class="btn btn-secondary btn-sm" href="portada.html">Presentación</a>
+      <a class="btn btn-secondary btn-sm" href="https://servitecgeneralcomp-bot.github.io/astroaula/portada.html">Matemáticas</a>
       <span id="connectionStatus" class="status-pill status-online" role="status" aria-live="polite">
         <span class="status-dot"></span>
         <span id="connectionText">Datos en este equipo</span>
@@ -520,7 +530,7 @@
   </main>
 
   <footer class="app-footer no-print">
-    <span><a href="portada.html">Presentación</a> · <a href="manual.html">Manual de uso</a> · <a href="privacidad.html">Privacidad</a></span>
+    <span><a href="portada.html">Presentación</a> · <a href="https://servitecgeneralcomp-bot.github.io/astroaula/portada.html">Matemáticas</a> · <a href="manual.html">Manual de uso</a> · <a href="privacidad.html">Privacidad</a></span>
     <span>AstroAula, un software de ServiTecGeneralComp</span>
     <span id="footerSchoolName"></span>
   </footer>

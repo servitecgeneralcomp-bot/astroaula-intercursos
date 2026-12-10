@@ -2,7 +2,7 @@
   "name": "AstroAula Intercursos v4",
   "short_name": "AstroAula v4",
   "description": "AstroAula, un software de ServiTecGeneralComp. Gestión de competencias intercursos, llaves multi-ronda, agrupación por series/lotes, gestión directa de participantes con avatares y modo sin conexión.",
-  "start_url": "./index.html",
+  "start_url": "./portada.html",
   "display": "standalone",
   "background_color": "#f4f7fb",
   "theme_color": "#1e3a5f",
